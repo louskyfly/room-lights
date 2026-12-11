@@ -85,7 +85,7 @@ Un scénario est une suite d'étapes rejouée `repeat` fois :
   "name": "Discothèque",
   "icon": "🎉",
   "repeat": 60,
-  "restore": false,
+  "end": "off",
   "steps": [
     { "random": true, "brightness": 95, "ms": 150 },
     { "random": true, "brightness": 95, "ms": 150 }
@@ -102,7 +102,11 @@ Un scénario est une suite d'étapes rejouée `repeat` fois :
 | `fade` | interpole depuis l'étape précédente |
 | `on` | `false` pour éteindre |
 | `devices` | liste d'identifiants ; vide = toutes les lampes |
-| `restore` | remet l'état d'avant à la fin |
+| `end` | `off` (défaut) éteint à la fin, `keep` laisse allumé, `restore` remet l'état d'avant |
+
+À la fin d'un scénario, les lampes sont **éteintes par défaut** — c'est le comportement attendu
+pour les effets (discothèque, police, arc-en-ciel). Pour une ambiance qui doit rester allumée
+(mode nuit, lever de soleil), mettre `"end": "keep"`, ou décocher « Éteindre à la fin » dans l'éditeur.
 
 Les scénarios créés dans l'interface sont écrits dans `scenarios.json`.
 

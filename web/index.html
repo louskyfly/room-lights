@@ -155,6 +155,9 @@
     <label class="field">Lampes concernées</label>
     <div class="chips" id="edDevices"></div>
     <div class="hint">Aucune sélection = toutes les lampes.</div>
+    <label class="fade" style="margin-top:12px">
+      <input type="checkbox" id="edEnd" checked> Éteindre les lampes à la fin
+    </label>
     <div class="row" style="margin-top:16px">
       <button class="primary flex1" id="saveBtn">Enregistrer</button>
       <button id="runBtn">Tester</button>
@@ -321,6 +324,7 @@ function openEditor(scenario) {
   });
 
   $("delBtn").style.display = scenario ? "" : "none";
+  $("edEnd").checked = (editing.end || "off") !== "keep";
   $("editor").showModal();
 }
 
@@ -342,7 +346,8 @@ function collect() {
     icon: editing?.icon || "✨",
     repeat: Math.max(1, +$("edRepeat").value || 1),
     steps,
-    devices
+    devices,
+    end: $("edEnd").checked ? "off" : "keep"
   };
 }
 

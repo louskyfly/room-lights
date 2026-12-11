@@ -32,6 +32,7 @@ LOG_PATH = BASE / "room-lights.log"
 
 lock = threading.Lock()
 last_run: dict[str, float] = {}
+_effect_lock = threading.Lock()  # un seul effet a la fois par lampe
 
 _handlers: list[logging.Handler] = [logging.FileHandler(LOG_PATH, encoding="utf-8")]
 if sys.stderr is not None:  # pythonw n'a pas de console
@@ -213,6 +214,12 @@ def play(dev_cfg: dict, effect: dict) -> None:
         restore(dev, before)
         _states[dev_id] = before
 
+        # etat d'avant inconnu (premiere fois, lampe muette) : on eteint plutot que
+        # de laisser la couleur de l'effet allumee
+        if not before:
+            dev.set_multiple_values({"20": False})
+            _states[dev_id] = {"20": False}
+
         # si la lampe etait eteinte avant, on verifie qu'elle l'est bien redevenue
         if before.get("20") is False:
             after = snapshot(dev)
@@ -253,11 +260,19 @@ def run_effect(event: str) -> None:
         log.warning("aucune lampe avec une cle locale — renseigne devices.json")
         return
 
-    threads = [threading.Thread(target=play, args=(d, effect), daemon=True) for d in targets]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
+    # deux effets simultanes sur la meme lampe se battent pour la restauration
+    # finale : le dernier ecrit gagne et la lampe peut rester allumee.
+    if not _effect_lock.acquire(blocking=False):
+        log.info("evenement '%s' ignore (effet en cours)", event)
+        return
+    try:
+        threads = [threading.Thread(target=play, args=(d, effect), daemon=True) for d in targets]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    finally:
+        _effect_lock.release()
 
 
 # --------------------------------------------------------------------------- scenarios
@@ -423,6 +438,21 @@ def _play_steps(scenario: dict, targets: list[dict], stop: threading.Event) -> N
             cur_rgb, cur_level = rgb, level
 
 
+def apply_end(scenario: dict, targets: list[dict], previous: dict) -> None:
+    """Fin de scenario : eteint par defaut, ou garde / restaure selon le scenario."""
+    mode = scenario.get("end") or ("restore" if scenario.get("restore") else "off")
+    if mode == "keep":
+        return
+    if mode == "restore":
+        for d in targets:
+            try:
+                restore(device_for(d), previous.get(d["id"]) or {})
+            except Exception:
+                pass
+        return
+    write_all(targets, [255, 255, 255], 0, on=False)
+
+
 def run_scenario(name: str) -> tuple[bool, str]:
     scenario = find_scenario(name)
     if not scenario:
@@ -446,6 +476,11 @@ def run_scenario(name: str) -> tuple[bool, str]:
     _runner["stop"] = stop
     _runner["name"] = name
 
+    # laisse finir un effet en cours avant de prendre la main
+    if not _effect_lock.acquire(timeout=5):
+        _runner["name"] = None
+        return False, "effet en cours, reessaie dans un instant"
+
     with _dev_lock:
         _in_effect.update(d["id"] for d in targets)
 
@@ -455,18 +490,19 @@ def run_scenario(name: str) -> tuple[bool, str]:
         except Exception as exc:
             log.error("scenario '%s' : %s", name, exc)
         finally:
-            if scenario.get("restore"):
+            try:
+                apply_end(scenario, targets, previous)
+            finally:
+                with _dev_lock:
+                    _in_effect.difference_update(d["id"] for d in targets)
                 for d in targets:
-                    restore(device_for(d), previous.get(d["id"]) or {})
-            with _dev_lock:
-                _in_effect.difference_update(d["id"] for d in targets)
-            for d in targets:
-                try:
-                    refresh_state(d)
-                except Exception:
-                    pass
-            _runner["name"] = None
-            log.info("scenario '%s' termine", name)
+                    try:
+                        refresh_state(d)
+                    except Exception:
+                        pass
+                _runner["name"] = None
+                _effect_lock.release()
+                log.info("scenario '%s' termine", name)
 
     thread = threading.Thread(target=body, daemon=True)
     _runner["thread"] = thread

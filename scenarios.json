@@ -5,12 +5,40 @@
       "icon": "🟢",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [30, 190, 80], "brightness": 55, "ms": 220, "fade": true },
-        { "rgb": [30, 190, 80], "brightness": 55, "ms": 120 },
-        { "rgb": [30, 190, 80], "brightness": 5, "ms": 380, "fade": true },
-        { "on": false, "ms": 80 }
+        {
+          "rgb": [
+            30,
+            190,
+            80
+          ],
+          "brightness": 55,
+          "ms": 220,
+          "fade": true
+        },
+        {
+          "rgb": [
+            30,
+            190,
+            80
+          ],
+          "brightness": 55,
+          "ms": 120
+        },
+        {
+          "rgb": [
+            30,
+            190,
+            80
+          ],
+          "brightness": 5,
+          "ms": 380,
+          "fade": true
+        },
+        {
+          "on": false,
+          "ms": 80
+        }
       ]
     },
     {
@@ -18,12 +46,40 @@
       "icon": "🔵",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [40, 120, 255], "brightness": 18, "ms": 260, "fade": true },
-        { "rgb": [40, 120, 255], "brightness": 18, "ms": 160 },
-        { "rgb": [40, 120, 255], "brightness": 4, "ms": 420, "fade": true },
-        { "on": false, "ms": 80 }
+        {
+          "rgb": [
+            40,
+            120,
+            255
+          ],
+          "brightness": 18,
+          "ms": 260,
+          "fade": true
+        },
+        {
+          "rgb": [
+            40,
+            120,
+            255
+          ],
+          "brightness": 18,
+          "ms": 160
+        },
+        {
+          "rgb": [
+            40,
+            120,
+            255
+          ],
+          "brightness": 4,
+          "ms": 420,
+          "fade": true
+        },
+        {
+          "on": false,
+          "ms": 80
+        }
       ]
     },
     {
@@ -31,13 +87,50 @@
       "icon": "🟠",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 150, 0], "brightness": 25, "ms": 300, "fade": true },
-        { "rgb": [255, 150, 0], "brightness": 75, "ms": 300, "fade": true },
-        { "rgb": [255, 150, 0], "brightness": 70, "ms": 500 },
-        { "rgb": [255, 150, 0], "brightness": 5, "ms": 700, "fade": true },
-        { "on": false, "ms": 120 }
+        {
+          "rgb": [
+            255,
+            150,
+            0
+          ],
+          "brightness": 25,
+          "ms": 300,
+          "fade": true
+        },
+        {
+          "rgb": [
+            255,
+            150,
+            0
+          ],
+          "brightness": 75,
+          "ms": 300,
+          "fade": true
+        },
+        {
+          "rgb": [
+            255,
+            150,
+            0
+          ],
+          "brightness": 70,
+          "ms": 500
+        },
+        {
+          "rgb": [
+            255,
+            150,
+            0
+          ],
+          "brightness": 5,
+          "ms": 700,
+          "fade": true
+        },
+        {
+          "on": false,
+          "ms": 120
+        }
       ]
     },
     {
@@ -45,12 +138,33 @@
       "icon": "🔴",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 20, 20], "brightness": 95, "ms": 220 },
-        { "on": false, "ms": 130 },
-        { "rgb": [255, 20, 20], "brightness": 95, "ms": 220 },
-        { "on": false, "ms": 130 }
+        {
+          "rgb": [
+            255,
+            20,
+            20
+          ],
+          "brightness": 95,
+          "ms": 220
+        },
+        {
+          "on": false,
+          "ms": 130
+        },
+        {
+          "rgb": [
+            255,
+            20,
+            20
+          ],
+          "brightness": 95,
+          "ms": 220
+        },
+        {
+          "on": false,
+          "ms": 130
+        }
       ]
     },
     {
@@ -58,12 +172,27 @@
       "icon": "🎉",
       "builtin": true,
       "repeat": 60,
-      "restore": false,
       "steps": [
-        { "random": true, "brightness": 95, "ms": 150 },
-        { "random": true, "brightness": 95, "ms": 150 },
-        { "random": true, "brightness": 95, "ms": 150 },
-        { "random": true, "brightness": 95, "ms": 150 }
+        {
+          "random": true,
+          "brightness": 95,
+          "ms": 150
+        },
+        {
+          "random": true,
+          "brightness": 95,
+          "ms": 150
+        },
+        {
+          "random": true,
+          "brightness": 95,
+          "ms": 150
+        },
+        {
+          "random": true,
+          "brightness": 95,
+          "ms": 150
+        }
       ]
     },
     {
@@ -71,10 +200,25 @@
       "icon": "🚨",
       "builtin": true,
       "repeat": 25,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 0, 0], "brightness": 95, "ms": 260 },
-        { "rgb": [0, 60, 255], "brightness": 95, "ms": 260 }
+        {
+          "rgb": [
+            255,
+            0,
+            0
+          ],
+          "brightness": 95,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            0,
+            60,
+            255
+          ],
+          "brightness": 95,
+          "ms": 260
+        }
       ]
     },
     {
@@ -82,15 +226,70 @@
       "icon": "🌈",
       "builtin": true,
       "repeat": 10,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 0, 0], "brightness": 85, "ms": 260 },
-        { "rgb": [255, 140, 0], "brightness": 85, "ms": 260 },
-        { "rgb": [255, 240, 0], "brightness": 85, "ms": 260 },
-        { "rgb": [40, 220, 60], "brightness": 85, "ms": 260 },
-        { "rgb": [0, 190, 255], "brightness": 85, "ms": 260 },
-        { "rgb": [60, 60, 255], "brightness": 85, "ms": 260 },
-        { "rgb": [170, 50, 255], "brightness": 85, "ms": 260 }
+        {
+          "rgb": [
+            255,
+            0,
+            0
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            255,
+            140,
+            0
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            255,
+            240,
+            0
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            40,
+            220,
+            60
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            0,
+            190,
+            255
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            60,
+            60,
+            255
+          ],
+          "brightness": 85,
+          "ms": 260
+        },
+        {
+          "rgb": [
+            170,
+            50,
+            255
+          ],
+          "brightness": 85,
+          "ms": 260
+        }
       ]
     },
     {
@@ -98,26 +297,101 @@
       "icon": "☀️",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 90, 20], "brightness": 3, "ms": 400 },
-        { "rgb": [255, 110, 30], "brightness": 18, "ms": 2500, "fade": true },
-        { "rgb": [255, 150, 60], "brightness": 40, "ms": 2500, "fade": true },
-        { "rgb": [255, 190, 110], "brightness": 65, "ms": 3000, "fade": true },
-        { "rgb": [255, 215, 160], "brightness": 85, "ms": 3000, "fade": true }
-      ]
+        {
+          "rgb": [
+            255,
+            90,
+            20
+          ],
+          "brightness": 3,
+          "ms": 400
+        },
+        {
+          "rgb": [
+            255,
+            110,
+            30
+          ],
+          "brightness": 18,
+          "ms": 2500,
+          "fade": true
+        },
+        {
+          "rgb": [
+            255,
+            150,
+            60
+          ],
+          "brightness": 40,
+          "ms": 2500,
+          "fade": true
+        },
+        {
+          "rgb": [
+            255,
+            190,
+            110
+          ],
+          "brightness": 65,
+          "ms": 3000,
+          "fade": true
+        },
+        {
+          "rgb": [
+            255,
+            215,
+            160
+          ],
+          "brightness": 85,
+          "ms": 3000,
+          "fade": true
+        }
+      ],
+      "end": "keep"
     },
     {
       "name": "Bougie",
       "icon": "🕯️",
       "builtin": true,
       "repeat": 90,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 140, 40], "brightness": 34, "ms": 180 },
-        { "rgb": [255, 170, 70], "brightness": 42, "ms": 220 },
-        { "rgb": [255, 120, 30], "brightness": 30, "ms": 160 },
-        { "rgb": [255, 160, 55], "brightness": 38, "ms": 260 }
+        {
+          "rgb": [
+            255,
+            140,
+            40
+          ],
+          "brightness": 34,
+          "ms": 180
+        },
+        {
+          "rgb": [
+            255,
+            170,
+            70
+          ],
+          "brightness": 42,
+          "ms": 220
+        },
+        {
+          "rgb": [
+            255,
+            120,
+            30
+          ],
+          "brightness": 30,
+          "ms": 160
+        },
+        {
+          "rgb": [
+            255,
+            160,
+            55
+          ],
+          "brightness": 38,
+          "ms": 260
+        }
       ]
     },
     {
@@ -125,11 +399,37 @@
       "icon": "🌊",
       "builtin": true,
       "repeat": 20,
-      "restore": false,
       "steps": [
-        { "rgb": [0, 90, 180], "brightness": 22, "ms": 1200, "fade": true },
-        { "rgb": [0, 150, 220], "brightness": 45, "ms": 1400, "fade": true },
-        { "rgb": [10, 60, 140], "brightness": 18, "ms": 1600, "fade": true }
+        {
+          "rgb": [
+            0,
+            90,
+            180
+          ],
+          "brightness": 22,
+          "ms": 1200,
+          "fade": true
+        },
+        {
+          "rgb": [
+            0,
+            150,
+            220
+          ],
+          "brightness": 45,
+          "ms": 1400,
+          "fade": true
+        },
+        {
+          "rgb": [
+            10,
+            60,
+            140
+          ],
+          "brightness": 18,
+          "ms": 1600,
+          "fade": true
+        }
       ]
     },
     {
@@ -137,11 +437,37 @@
       "icon": "🌿",
       "builtin": true,
       "repeat": 18,
-      "restore": false,
       "steps": [
-        { "rgb": [20, 120, 60], "brightness": 12, "ms": 900, "fade": true },
-        { "rgb": [40, 170, 80], "brightness": 30, "ms": 1100, "fade": true },
-        { "rgb": [10, 90, 45], "brightness": 10, "ms": 1300, "fade": true }
+        {
+          "rgb": [
+            20,
+            120,
+            60
+          ],
+          "brightness": 12,
+          "ms": 900,
+          "fade": true
+        },
+        {
+          "rgb": [
+            40,
+            170,
+            80
+          ],
+          "brightness": 30,
+          "ms": 1100,
+          "fade": true
+        },
+        {
+          "rgb": [
+            10,
+            90,
+            45
+          ],
+          "brightness": 10,
+          "ms": 1300,
+          "fade": true
+        }
       ]
     },
     {
@@ -149,12 +475,33 @@
       "icon": "⛈️",
       "builtin": true,
       "repeat": 25,
-      "restore": false,
       "steps": [
-        { "rgb": [220, 230, 255], "brightness": 100, "ms": 70 },
-        { "on": false, "ms": 220 },
-        { "rgb": [220, 230, 255], "brightness": 60, "ms": 60 },
-        { "on": false, "ms": 420 }
+        {
+          "rgb": [
+            220,
+            230,
+            255
+          ],
+          "brightness": 100,
+          "ms": 70
+        },
+        {
+          "on": false,
+          "ms": 220
+        },
+        {
+          "rgb": [
+            220,
+            230,
+            255
+          ],
+          "brightness": 60,
+          "ms": 60
+        },
+        {
+          "on": false,
+          "ms": 420
+        }
       ]
     },
     {
@@ -162,12 +509,35 @@
       "icon": "🔥",
       "builtin": true,
       "repeat": 80,
-      "restore": false,
       "steps": [
-        { "random": true, "brightness": 55, "ms": 120 },
-        { "rgb": [255, 90, 10], "brightness": 40, "ms": 140 },
-        { "random": true, "brightness": 62, "ms": 110 },
-        { "rgb": [255, 60, 0], "brightness": 32, "ms": 180 }
+        {
+          "random": true,
+          "brightness": 55,
+          "ms": 120
+        },
+        {
+          "rgb": [
+            255,
+            90,
+            10
+          ],
+          "brightness": 40,
+          "ms": 140
+        },
+        {
+          "random": true,
+          "brightness": 62,
+          "ms": 110
+        },
+        {
+          "rgb": [
+            255,
+            60,
+            0
+          ],
+          "brightness": 32,
+          "ms": 180
+        }
       ]
     },
     {
@@ -175,10 +545,25 @@
       "icon": "🎄",
       "builtin": true,
       "repeat": 30,
-      "restore": false,
       "steps": [
-        { "rgb": [220, 20, 20], "brightness": 80, "ms": 380 },
-        { "rgb": [20, 190, 70], "brightness": 80, "ms": 380 }
+        {
+          "rgb": [
+            220,
+            20,
+            20
+          ],
+          "brightness": 80,
+          "ms": 380
+        },
+        {
+          "rgb": [
+            20,
+            190,
+            70
+          ],
+          "brightness": 80,
+          "ms": 380
+        }
       ]
     },
     {
@@ -186,10 +571,19 @@
       "icon": "🌙",
       "builtin": true,
       "repeat": 1,
-      "restore": false,
       "steps": [
-        { "rgb": [255, 140, 60], "brightness": 6, "ms": 900, "fade": true }
-      ]
+        {
+          "rgb": [
+            255,
+            140,
+            60
+          ],
+          "brightness": 6,
+          "ms": 900,
+          "fade": true
+        }
+      ],
+      "end": "keep"
     }
   ]
 }
