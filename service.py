@@ -135,13 +135,13 @@ _dev_lock = threading.Lock()
 _verify: dict[str, float] = {}
 
 
-def schedule_verify(targets: list[dict], seconds: float = 25.0) -> None:
+def schedule_verify(targets: list[dict], seconds: float = 12.0) -> None:
     deadline = time.time() + seconds
     for d in targets:
         _verify[d["id"]] = deadline
 
 
-def watchdog(interval: float = 3.0) -> None:
+def watchdog(interval: float = 1.5) -> None:
     """Garde-fou : si une lampe est encore allumee apres la fin d'un effet, on l'eteint."""
     while True:
         time.sleep(interval)
@@ -289,17 +289,22 @@ def fade_out(targets: list[dict], ms: int = 520) -> None:
         if delay > 0:
             time.sleep(delay)
 
-    write_payload(targets, {"20": False})
-
     # une ecriture d'extinction peut se perdre : on relit et on insiste
-    time.sleep(0.12)
-    for d in targets:
-        try:
-            if snapshot(device_for(d)).get("20"):
-                log.info("%s : extinction non prise, nouvelle tentative", d.get("name"))
-                device_for(d).set_multiple_values({"20": False})
-        except Exception:
-            _devices.pop(d["id"], None)
+    remaining = list(targets)
+    for attempt in range(3):
+        write_payload(remaining, {"20": False})
+        time.sleep(0.18)
+        still_on = []
+        for d in remaining:
+            try:
+                if snapshot(device_for(d)).get("20"):
+                    still_on.append(d)
+            except Exception:
+                _devices.pop(d["id"], None)
+        if not still_on:
+            return
+        log.info("extinction non prise (essai %d), on insiste", attempt + 1)
+        remaining = still_on
 
 
 def play(dev_cfg: dict, effect: dict) -> None:
@@ -313,7 +318,6 @@ def play(dev_cfg: dict, effect: dict) -> None:
     try:
         started = time.time()
         dev = device_for(dev_cfg)
-        before = _states.get(dev_id) or snapshot(dev)
         target = effect.get("rgb", [40, 110, 255])
         peak = int(effect.get("brightness", 70)) / 100.0
         duration = int(effect.get("duration_ms", 2600))
@@ -332,39 +336,27 @@ def play(dev_cfg: dict, effect: dict) -> None:
             # respiration longue : montee, plateau, retour, sur une seule courbe
             up = max(400, int(duration * 0.45))
             down = max(400, int(duration * 0.45))
-            glide([dev_cfg], (hue, sat, 0.02), (hue, sat, peak), up)
+            glide([dev_cfg], (hue, sat, 0.0), (hue, sat, peak), up)
             glide([dev_cfg], (hue, sat, peak), (hue, sat, peak * 0.85),
                   max(100, duration - up - down))
-            glide([dev_cfg], (hue, sat, peak * 0.85), (hue, sat, 0.02), down)
+            glide([dev_cfg], (hue, sat, peak * 0.85), (hue, sat, 0.0), down)
         elif kind == "breath":
             # respiration courte : attaque douce, maintien, retour doux
             attack = int(effect.get("attack_ms", 220))
             hold = int(effect.get("hold_ms", 250))
             release = int(effect.get("release_ms", 450))
-            glide([dev_cfg], (hue, sat, 0.02), (hue, sat, peak), attack)
+            glide([dev_cfg], (hue, sat, 0.0), (hue, sat, peak), attack)
             time.sleep(hold / 1000.0)
-            glide([dev_cfg], (hue, sat, peak), (hue, sat, 0.02), release)
+            glide([dev_cfg], (hue, sat, peak), (hue, sat, 0.0), release)
         else:  # pulse : tout de suite au maximum, puis retour a l'etat d'avant
             dev.set_multiple_values(on)
             time.sleep(duration / 1000.0)
 
-        restore(dev, before)
-        _states[dev_id] = before
-
-        # etat d'avant inconnu (premiere fois, lampe muette) : on eteint plutot que
-        # de laisser la couleur de l'effet allumee
-        if not before:
-            dev.set_multiple_values({"20": False})
-            _states[dev_id] = {"20": False}
-
-        # si la lampe etait eteinte avant, on verifie qu'elle l'est bien redevenue
-        if before.get("20") is False:
-            after = snapshot(dev)
-            if after.get("20"):
-                log.warning("%s : extinction ratee, seconde tentative", name)
-                time.sleep(0.15)
-                restore(dev, before)
-            schedule_verify([dev_cfg])
+        # un effet est un signal : il finit toujours lampe eteinte, jamais sur la
+        # couleur du signal ni sur l'etat d'avant.
+        fade_out([dev_cfg], 300)
+        _states[dev_id] = {"20": False}
+        schedule_verify([dev_cfg])
 
         log.info("%s : effet '%s' en %d ms", name, kind, int((time.time() - started) * 1000))
     except Exception as exc:
