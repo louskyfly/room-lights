@@ -130,6 +130,49 @@ _devices: dict[str, object] = {}
 _states: dict[str, dict] = {}
 _in_effect: set[str] = set()
 _dev_lock = threading.Lock()
+# fenetre de verification : apres un effet termine eteint, on surveille que la lampe
+# l'est vraiment restee (une ecriture Tuya peut se perdre)
+_verify: dict[str, float] = {}
+
+
+def schedule_verify(targets: list[dict], seconds: float = 25.0) -> None:
+    deadline = time.time() + seconds
+    for d in targets:
+        _verify[d["id"]] = deadline
+
+
+def watchdog(interval: float = 3.0) -> None:
+    """Garde-fou : si une lampe est encore allumee apres la fin d'un effet, on l'eteint."""
+    while True:
+        time.sleep(interval)
+        try:
+            if _runner["name"] or _effect_lock.locked():
+                continue
+            now = time.time()
+            cfg = load_config()
+            for d in devices(cfg):
+                deadline = _verify.get(d["id"])
+                if not deadline:
+                    continue
+                if now > deadline:
+                    _verify.pop(d["id"], None)
+                    continue
+                if not d.get("ip"):
+                    continue
+                try:
+                    state = snapshot(device_for(d))
+                except Exception:
+                    _devices.pop(d["id"], None)
+                    continue
+                if state.get("20"):
+                    log.info("garde-fou : %s encore allumee, extinction", d.get("name"))
+                    fade_out([d], 400)
+                    _states[d["id"]] = {"20": False}
+                else:
+                    _states[d["id"]] = state
+                    _verify.pop(d["id"], None)
+        except Exception as exc:
+            log.warning("garde-fou : %s", exc)
 
 
 def device_for(dev_cfg: dict):
@@ -248,6 +291,16 @@ def fade_out(targets: list[dict], ms: int = 520) -> None:
 
     write_payload(targets, {"20": False})
 
+    # une ecriture d'extinction peut se perdre : on relit et on insiste
+    time.sleep(0.12)
+    for d in targets:
+        try:
+            if snapshot(device_for(d)).get("20"):
+                log.info("%s : extinction non prise, nouvelle tentative", d.get("name"))
+                device_for(d).set_multiple_values({"20": False})
+        except Exception:
+            _devices.pop(d["id"], None)
+
 
 def play(dev_cfg: dict, effect: dict) -> None:
     name = dev_cfg.get("name") or dev_cfg.get("ip") or dev_cfg["id"]
@@ -311,6 +364,7 @@ def play(dev_cfg: dict, effect: dict) -> None:
                 log.warning("%s : extinction ratee, seconde tentative", name)
                 time.sleep(0.15)
                 restore(dev, before)
+            schedule_verify([dev_cfg])
 
         log.info("%s : effet '%s' en %d ms", name, kind, int((time.time() - started) * 1000))
     except Exception as exc:
@@ -448,6 +502,7 @@ def apply_set(ids: list[str] | None, on: bool | None, rgb: list[int] | None,
 
     if on is False:
         fade_out(targets, 380)
+        schedule_verify(targets)
         return {"ok": True, "applied": len(targets)}
 
     def one(d):
@@ -531,6 +586,7 @@ def apply_end(scenario: dict, targets: list[dict], previous: dict) -> None:
                 pass
         return
     fade_out(targets)
+    schedule_verify(targets)
 
 
 def run_scenario(name: str) -> tuple[bool, str]:
@@ -768,6 +824,7 @@ def main() -> int:
     if not ready:
         log.warning("aucune cle locale : remplis devices.json (voir README)")
     threading.Thread(target=watch_states, daemon=True).start()
+    threading.Thread(target=watchdog, daemon=True).start()
     ThreadingHTTPServer((host, port), Handler).serve_forever()
     return 0
 
