@@ -1,0 +1,45 @@
+{
+  "_comment": "Copie ce fichier en devices.json et remplis les cles locales (voir README).",
+  "port": 8799,
+  "bind": "0.0.0.0",
+  "cooldown_ms": 1500,
+  "effects": {
+    "success": {
+      "kind": "breath",
+      "rgb": [30, 190, 80],
+      "brightness": 50,
+      "attack_ms": 150,
+      "hold_ms": 260,
+      "release_ms": 420
+    },
+    "failed": {
+      "kind": "flash",
+      "rgb": [255, 20, 20],
+      "brightness": 100,
+      "duration_ms": 800
+    },
+    "attention": {
+      "kind": "breathe",
+      "rgb": [255, 150, 0],
+      "brightness": 75,
+      "duration_ms": 3000
+    },
+    "message": {
+      "kind": "breath",
+      "rgb": [40, 120, 255],
+      "brightness": 15,
+      "attack_ms": 220,
+      "hold_ms": 320,
+      "release_ms": 500
+    }
+  },
+  "devices": [
+    {
+      "name": "lampe bureau",
+      "id": "IDENTIFIANT_TUYA",
+      "ip": "192.168.1.21",
+      "key": "CLE_LOCALE_TUYA",
+      "version": 3.5
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+
+# donnees locales : jamais dans le depot
+devices.json
+pair-state.json
+pair-token.json
+pair-qr.png
+snapshot.json
+*.log
+
+# outils
+.openchamber/
+.vscode/

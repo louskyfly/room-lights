@@ -1,0 +1,2 @@
+tinytuya>=1.21
+qrcode[pil]>=7.4

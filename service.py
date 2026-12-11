@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+"""room-lights — fait reagir les lampes Tuya/LSC a la fin d'un tour OpenCode.
+
+Le plugin OpenCode (plugins/room-lights) envoie un POST sur /event, ce service
+applique l'effet configure, puis restaure l'etat d'avant.
+
+Usage:
+    python service.py                 # demarre le service (port 8799)
+    python service.py --test          # joue l'effet "success" une fois
+    python service.py --test failed   # joue l'effet "failed" une fois
+    python service.py --devices       # liste les lampes et leur etat
+"""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import json
+import logging
+import math
+import random
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+BASE = Path(__file__).resolve().parent
+CONFIG_PATH = BASE / "devices.json"
+LOG_PATH = BASE / "room-lights.log"
+
+lock = threading.Lock()
+last_run: dict[str, float] = {}
+
+_handlers: list[logging.Handler] = [logging.FileHandler(LOG_PATH, encoding="utf-8")]
+if sys.stderr is not None:  # pythonw n'a pas de console
+    _handlers.append(logging.StreamHandler())
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s  %(levelname)-7s %(message)s",
+    datefmt="%H:%M:%S",
+    handlers=_handlers,
+)
+log = logging.getLogger("room-lights")
+
+
+# --------------------------------------------------------------------------- config
+
+def load_config() -> dict:
+    with open(CONFIG_PATH, encoding="utf-8-sig") as fh:
+        return json.load(fh)
+
+
+def devices(cfg: dict) -> list[dict]:
+    return [d for d in cfg.get("devices", []) if d.get("key")]
+
+
+# --------------------------------------------------------------------------- couleur
+
+# --------------------------------------------------------------------------- tuya
+
+def connect(dev_cfg: dict):
+    import tinytuya
+
+    dev = tinytuya.BulbDevice(
+        dev_id=dev_cfg["id"],
+        address=dev_cfg["ip"],
+        local_key=dev_cfg["key"],
+        version=float(dev_cfg.get("version", 3.5)),
+    )
+    dev.set_socketPersistent(True)
+    dev.set_socketTimeout(4)
+    return dev
+
+
+def snapshot(dev) -> dict:
+    """Etat d'avant, uniquement les datapoints qu'on va toucher."""
+    try:
+        dps = dev.status().get("dps", {})
+    except Exception as exc:  # lampe hors ligne : pas grave, on n'aura rien a restaurer
+        log.warning("snapshot impossible : %s", exc)
+        return {}
+    keep = {"20": dps.get("20"), "21": dps.get("21"), "22": dps.get("22"),
+            "23": dps.get("23"), "24": dps.get("24")}
+    return {k: v for k, v in keep.items() if v is not None}
+
+
+def restore(dev, state: dict) -> None:
+    if not state:
+        return
+    try:
+        dev.set_multiple_values(state)
+    except Exception as exc:
+        log.warning("restauration impossible : %s", exc)
+
+
+def hex_colour(rgb: list[int], level: float) -> str:
+    """DP 24 : HHHHSSSSVVVV, H en degres, S et V sur 1000.
+
+    tinytuya ne detecte pas cette bande (detect_bulb = None), donc set_hsv refuse
+    d'ecrire. On compose la valeur nous-memes et on ecrit les datapoints a la main.
+    """
+    r, g, b = (max(0, min(255, int(c))) / 255.0 for c in rgb)
+    hue, sat, _ = colorsys.rgb_to_hsv(r, g, b)
+    value = max(0.0, min(1.0, level))
+    return f"{round(hue * 360):04x}{round(sat * 1000):04x}{round(value * 1000):04x}"
+
+
+# --- materiel garde ouvert et etat mis en cache --------------------------------
+# Ouvrir une socket a chaque effet coutait ~200 ms avant la premiere lumiere.
+# On garde les connexions et on rafraichit l'etat de fond en fond.
+
+_devices: dict[str, object] = {}
+_states: dict[str, dict] = {}
+_in_effect: set[str] = set()
+_dev_lock = threading.Lock()
+
+
+def device_for(dev_cfg: dict):
+    with _dev_lock:
+        dev = _devices.get(dev_cfg["id"])
+        if dev is None:
+            dev = connect(dev_cfg)
+            _devices[dev_cfg["id"]] = dev
+        return dev
+
+
+def refresh_state(dev_cfg: dict) -> dict:
+    dev = device_for(dev_cfg)
+    state = snapshot(dev)
+    if state:
+        _states[dev_cfg["id"]] = state
+    return state
+
+
+def watch_states(interval: float = 25.0) -> None:
+    """Suit l'etat reel des lampes pour pouvoir restaurer sans lire au dernier moment."""
+    while True:
+        try:
+            for dev_cfg in devices(load_config()):
+                if not dev_cfg.get("ip"):
+                    continue
+                with _dev_lock:
+                    busy = dev_cfg["id"] in _in_effect
+                if busy:  # ne jamais memoriser la couleur de notre propre effet
+                    continue
+                try:
+                    refresh_state(dev_cfg)
+                except Exception:
+                    _devices.pop(dev_cfg["id"], None)
+        except Exception as exc:
+            log.warning("veille d'etat : %s", exc)
+        time.sleep(interval)
+
+
+def ramp(dev, rgb: list[int], start: float, end: float, ms: int, steps: int = 3) -> None:
+    """Montee ou descente douce entre deux niveaux, en quelques ecritures."""
+    if steps < 1:
+        return
+    for i in range(1, steps + 1):
+        level = start + (end - start) * i / steps
+        dev.set_multiple_values({"20": True, "21": "colour", "24": hex_colour(rgb, level)})
+        time.sleep(max(0.0, ms / 1000.0 / steps))
+
+
+def play(dev_cfg: dict, effect: dict) -> None:
+    name = dev_cfg.get("name") or dev_cfg.get("ip") or dev_cfg["id"]
+    if not dev_cfg.get("ip"):
+        log.warning("%s : pas d'IP connue, ignoree", name)
+        return
+    dev_id = dev_cfg["id"]
+    with _dev_lock:
+        _in_effect.add(dev_id)
+    try:
+        started = time.time()
+        dev = device_for(dev_cfg)
+        before = _states.get(dev_id) or snapshot(dev)
+        target = effect.get("rgb", [40, 110, 255])
+        peak = int(effect.get("brightness", 70)) / 100.0
+        duration = int(effect.get("duration_ms", 2600))
+        kind = effect.get("kind", "pulse")
+
+        on = {"20": True, "21": "colour", "24": hex_colour(target, peak)}
+
+        if kind == "flash":
+            for _ in range(max(1, duration // 350)):
+                dev.set_multiple_values(on)
+                time.sleep(0.16)
+                dev.set_multiple_values({"20": False})
+                time.sleep(0.16)
+        elif kind == "breathe":
+            steps = 10
+            for i in range(steps + 1):
+                level = peak * math.sin(math.pi * i / steps)
+                dev.set_multiple_values(
+                    {"20": True, "21": "colour", "24": hex_colour(target, level)}
+                )
+                time.sleep(duration / 1000.0 / steps)
+        elif kind == "breath":
+            # respiration courte : montee rapide, maintien, retour doux
+            attack = int(effect.get("attack_ms", 140))
+            hold = int(effect.get("hold_ms", 250))
+            release = int(effect.get("release_ms", 420))
+            ramp(dev, target, 0.05, peak, attack)
+            time.sleep(hold / 1000.0)
+            ramp(dev, target, peak, 0.05, release)
+        else:  # pulse : tout de suite au maximum, puis retour a l'etat d'avant
+            dev.set_multiple_values(on)
+            time.sleep(duration / 1000.0)
+
+        restore(dev, before)
+        _states[dev_id] = before
+
+        # si la lampe etait eteinte avant, on verifie qu'elle l'est bien redevenue
+        if before.get("20") is False:
+            after = snapshot(dev)
+            if after.get("20"):
+                log.warning("%s : extinction ratee, seconde tentative", name)
+                time.sleep(0.15)
+                restore(dev, before)
+
+        log.info("%s : effet '%s' en %d ms", name, kind, int((time.time() - started) * 1000))
+    except Exception as exc:
+        log.error("%s : echec (%s)", name, exc)
+        _devices.pop(dev_id, None)
+    finally:
+        with _dev_lock:
+            _in_effect.discard(dev_id)
+
+
+def run_effect(event: str) -> None:
+    cfg = load_config()
+    if _runner["name"]:
+        log.info("evenement '%s' ignore (scenario en cours)", event)
+        return
+    cooldown = cfg.get("cooldown_ms", 1500) / 1000.0
+    with lock:
+        now = time.time()
+        if now - last_run.get(event, 0.0) < cooldown:
+            log.info("evenement '%s' ignore (cooldown)", event)
+            return
+        last_run[event] = now
+
+    effect = cfg.get("effects", {}).get(event) or cfg.get("effects", {}).get("success")
+    if not effect:
+        log.warning("aucun effet configure pour '%s'", event)
+        return
+
+    targets = devices(cfg)
+    if not targets:
+        log.warning("aucune lampe avec une cle locale — renseigne devices.json")
+        return
+
+    threads = [threading.Thread(target=play, args=(d, effect), daemon=True) for d in targets]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+
+# --------------------------------------------------------------------------- scenarios
+
+SCENARIOS_PATH = BASE / "scenarios.json"
+WEB_DIR = BASE / "web"
+
+_runner: dict = {"name": None, "stop": threading.Event(), "thread": None}
+
+
+def load_scenarios() -> list[dict]:
+    try:
+        data = json.loads(SCENARIOS_PATH.read_text(encoding="utf-8-sig"))
+        return data.get("scenarios", [])
+    except Exception as exc:
+        log.warning("scenarios illisibles : %s", exc)
+        return []
+
+
+def save_scenarios(items: list[dict]) -> None:
+    SCENARIOS_PATH.write_text(
+        json.dumps({"scenarios": items}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def find_scenario(name: str) -> dict | None:
+    for item in load_scenarios():
+        if item.get("name") == name:
+            return item
+    return None
+
+
+def hex_to_rgb(value: str) -> list[int] | None:
+    """DP 24 (HHHHSSSSVVVV) vers une couleur saturée, pour l'affichage."""
+    try:
+        hue = int(value[0:4], 16) / 360.0
+        sat = int(value[4:8], 16) / 1000.0
+    except (ValueError, TypeError):
+        return None
+    r, g, b = colorsys.hsv_to_rgb(hue, sat, 1.0)
+    return [round(r * 255), round(g * 255), round(b * 255)]
+
+
+def level_of(state: dict) -> int:
+    value = state.get("24")
+    try:
+        return round(int(value[8:12], 16) / 10)
+    except (ValueError, TypeError, IndexError):
+        return 100
+
+
+def state_view(dev_cfg: dict) -> dict:
+    state = _states.get(dev_cfg["id"]) or {}
+    hex24 = state.get("24")
+    rgb = hex_to_rgb(hex24) if isinstance(hex24, str) and len(hex24) == 12 else None
+    return {
+        "id": dev_cfg["id"],
+        "name": dev_cfg.get("name") or dev_cfg["id"],
+        "ip": dev_cfg.get("ip") or "",
+        "online": bool(dev_cfg.get("ip")) and bool(state),
+        "on": bool(state.get("20")),
+        "mode": state.get("21"),
+        "rgb": rgb,
+        "brightness": level_of(state),
+    }
+
+
+def fan_out(fn, targets: list[dict]) -> None:
+    threads = [threading.Thread(target=fn, args=(d,), daemon=True) for d in targets]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+
+def write_all(targets: list[dict], rgb: list[int], level: float, on: bool = True) -> None:
+    payload = (
+        {"20": True, "21": "colour", "24": hex_colour(rgb, level)} if on else {"20": False}
+    )
+
+    def one(d):
+        try:
+            device_for(d).set_multiple_values(payload)
+            _states[d["id"]] = dict(payload)  # pour que l'interface suive en direct
+        except Exception:
+            _devices.pop(d["id"], None)
+
+    fan_out(one, targets)
+
+
+def apply_set(ids: list[str] | None, on: bool | None, rgb: list[int] | None,
+              brightness: int | None) -> dict:
+    cfg = load_config()
+    targets = [d for d in devices(cfg) if d.get("ip") and (not ids or d["id"] in ids)]
+    if not targets:
+        return {"ok": False, "error": "aucune lampe joignable"}
+
+    if on is False:
+        write_all(targets, [255, 255, 255], 0, on=False)
+        for d in targets:
+            _states.setdefault(d["id"], {})["20"] = False
+        return {"ok": True, "applied": len(targets)}
+
+    def one(d):
+        state = _states.get(d["id"]) or {}
+        use_rgb = rgb or hex_to_rgb(state.get("24") or "") or [255, 255, 255]
+        level = (brightness if brightness is not None else level_of(state)) / 100.0
+        level = max(0.02, min(1.0, level))
+        try:
+            device_for(d).set_multiple_values(
+                {"20": True, "21": "colour", "24": hex_colour(use_rgb, level)}
+            )
+            _states[d["id"]] = {"20": True, "21": "colour",
+                                "24": hex_colour(use_rgb, level)}
+        except Exception as exc:
+            log.warning("%s : ecriture impossible (%s)", d.get("name"), exc)
+            _devices.pop(d["id"], None)
+
+    fan_out(one, targets)
+    return {"ok": True, "applied": len(targets)}
+
+
+def stop_scenario() -> None:
+    _runner["stop"].set()
+
+
+def _play_steps(scenario: dict, targets: list[dict], stop: threading.Event) -> None:
+    cur_rgb = [255, 255, 255]
+    cur_level = 0.0
+    repeat = max(1, int(scenario.get("repeat", 1)))
+    steps = scenario.get("steps") or []
+    for _ in range(repeat):
+        for step in steps:
+            if stop.is_set():
+                return
+            started = time.time()
+            ms = max(60, int(step.get("ms", 250)))
+
+            if step.get("on") is False:
+                write_all(targets, cur_rgb, 0, on=False)
+                cur_level = 0.0
+                time.sleep(ms / 1000.0)
+                continue
+
+            rgb = step.get("rgb") or cur_rgb
+            if step.get("random"):
+                r, g, b = colorsys.hsv_to_rgb(random.random(), 1.0, 1.0)
+                rgb = [round(r * 255), round(g * 255), round(b * 255)]
+            level = max(0.0, min(1.0, float(step.get("brightness", 100)) / 100.0))
+
+            if step.get("fade"):
+                subs = 4
+                start = cur_level
+                for i in range(1, subs + 1):
+                    if stop.is_set():
+                        return
+                    write_all(targets, rgb, max(0.02, start + (level - start) * i / subs))
+                    time.sleep(min(0.08, ms / 1000.0 / subs))
+            else:
+                write_all(targets, rgb, max(0.02, level))
+                time.sleep(max(0.0, ms / 1000.0 - (time.time() - started)))
+
+            cur_rgb, cur_level = rgb, level
+
+
+def run_scenario(name: str) -> tuple[bool, str]:
+    scenario = find_scenario(name)
+    if not scenario:
+        return False, "scenario inconnu"
+
+    if _runner["thread"] and _runner["thread"].is_alive():
+        stop_scenario()
+        _runner["thread"].join(2)
+
+    cfg = load_config()
+    wanted = scenario.get("devices") or []
+    targets = [
+        d for d in devices(cfg)
+        if d.get("ip") and (not wanted or d["id"] in wanted)
+    ]
+    if not targets:
+        return False, "aucune lampe joignable"
+
+    previous = {d["id"]: dict(_states.get(d["id"]) or {}) for d in targets}
+    stop = threading.Event()
+    _runner["stop"] = stop
+    _runner["name"] = name
+
+    with _dev_lock:
+        _in_effect.update(d["id"] for d in targets)
+
+    def body() -> None:
+        try:
+            _play_steps(scenario, targets, stop)
+        except Exception as exc:
+            log.error("scenario '%s' : %s", name, exc)
+        finally:
+            if scenario.get("restore"):
+                for d in targets:
+                    restore(device_for(d), previous.get(d["id"]) or {})
+            with _dev_lock:
+                _in_effect.difference_update(d["id"] for d in targets)
+            for d in targets:
+                try:
+                    refresh_state(d)
+                except Exception:
+                    pass
+            _runner["name"] = None
+            log.info("scenario '%s' termine", name)
+
+    thread = threading.Thread(target=body, daemon=True)
+    _runner["thread"] = thread
+    thread.start()
+    log.info("scenario '%s' lance sur %d lampe(s)", name, len(targets))
+    return True, name
+
+
+# --------------------------------------------------------------------------- http
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "room-lights"
+
+    # -- helpers ---------------------------------------------------------
+    def _json(self, obj, code: int = 200) -> None:
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("content-type", "application/json; charset=utf-8")
+        self.send_header("cache-control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self) -> dict:
+        length = int(self.headers.get("content-length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            data = json.loads(raw or b"{}")
+            return data if isinstance(data, dict) else {}
+        except json.JSONDecodeError:
+            return {}
+
+    def _page(self) -> None:
+        try:
+            html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+        except OSError:
+            self.send_error(404, "interface absente")
+            return
+        data = html.encode()
+        self.send_response(200)
+        self.send_header("content-type", "text/html; charset=utf-8")
+        self.send_header("cache-control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    # -- GET -------------------------------------------------------------
+    def do_GET(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path.rstrip("/") or "/"
+
+        if path in ("/", "/index.html"):
+            return self._page()
+
+        if path == "/health":
+            cfg = load_config()
+            return self._json({
+                "ok": True,
+                "devices": [
+                    {"name": d.get("name"), "ip": d.get("ip"), "configured": bool(d.get("key"))}
+                    for d in cfg.get("devices", [])
+                ],
+            })
+
+        if path == "/api/state":
+            cfg = load_config()
+            return self._json({
+                "running": _runner["name"],
+                "devices": [state_view(d) for d in devices(cfg)],
+                "scenarios": [s.get("name") for s in load_scenarios()],
+                "port": cfg.get("port", 8799),
+            })
+
+        if path == "/api/scenarios":
+            return self._json({"scenarios": load_scenarios()})
+
+        self.send_error(404)
+
+    # -- POST ------------------------------------------------------------
+    def do_POST(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path.rstrip("/") or "/"
+
+        if path == "/event":
+            payload = self._body()
+            event = payload.get("event", "success")
+            log.info("recu : %s", payload)
+            threading.Thread(target=run_effect, args=(event,), daemon=True).start()
+            return self._json({"ok": True}, 202)
+
+        if path == "/api/set":
+            payload = self._body()
+            ids = payload.get("ids") or None
+            rgb = payload.get("rgb")
+            if rgb is not None:
+                rgb = [int(max(0, min(255, c))) for c in rgb][:3]
+            brightness = payload.get("brightness")
+            return self._json(apply_set(ids, payload.get("on"), rgb, brightness))
+
+        if path == "/api/run":
+            name = self._body().get("name", "")
+            ok, detail = run_scenario(name)
+            return self._json({"ok": ok, "detail": detail}, 200 if ok else 400)
+
+        if path == "/api/stop":
+            stop_scenario()
+            return self._json({"ok": True})
+
+        if path == "/api/scenarios":
+            scenario = self._body().get("scenario") or {}
+            name = (scenario.get("name") or "").strip()
+            if not name:
+                return self._json({"ok": False, "error": "nom manquant"}, 400)
+            items = load_scenarios()
+            scenario["name"] = name
+            scenario.pop("builtin", None)
+            for i, item in enumerate(items):
+                if item.get("name") == name:
+                    items[i] = {**item, **scenario, "builtin": False}
+                    break
+            else:
+                items.append({**scenario, "builtin": False})
+            save_scenarios(items)
+            return self._json({"ok": True, "name": name})
+
+        if path == "/api/scenarios/delete":
+            name = self._body().get("name", "")
+            items = [s for s in load_scenarios() if s.get("name") != name]
+            save_scenarios(items)
+            return self._json({"ok": True})
+
+        self.send_error(404)
+
+    def log_message(self, *args) -> None:  # silence le logger par defaut
+        pass
+
+
+# --------------------------------------------------------------------------- cli
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test", nargs="?", const="success", help="joue un effet puis quitte")
+    parser.add_argument("--signal", help="joue l'effet nomme (success, failed, attention, ...)")
+    parser.add_argument("--run", help="lance un scenario et attend la fin")
+    parser.add_argument("--list", action="store_true", help="liste les scenarios")
+    parser.add_argument("--devices", action="store_true", help="liste les lampes")
+    args = parser.parse_args()
+
+    if args.list:
+        for scenario in load_scenarios():
+            steps = len(scenario.get("steps") or [])
+            repeat = scenario.get("repeat", 1)
+            print(f"{scenario.get('icon', ' ')} {scenario['name']:24} {steps} etape(s) x{repeat}")
+        return 0
+
+    if args.devices:
+        cfg = load_config()
+        for d in cfg.get("devices", []):
+            state = "cle ok" if d.get("key") else "SANS CLE"
+            print(f"{d.get('name','?'):28} {d['ip']:15} v{d.get('version')}  {state}")
+        return 0
+
+    if args.signal:
+        run_effect(args.signal)
+        return 0
+
+    if args.run:
+        ok, detail = run_scenario(args.run)
+        if not ok:
+            print(f"echec : {detail}")
+            return 1
+        print(f"scenario '{detail}' lance")
+        if _runner["thread"]:
+            _runner["thread"].join()
+        print("termine")
+        return 0
+
+    if args.test:
+        run_effect(args.test)
+        return 0
+
+    cfg = load_config()
+    port = cfg.get("port", 8799)
+    host = cfg.get("bind", "0.0.0.0")
+    ready = len(devices(cfg))
+    log.info("service sur http://%s:%d  (%d lampe(s) configuree(s))", host, port, ready)
+    if not ready:
+        log.warning("aucune cle locale : remplis devices.json (voir README)")
+    threading.Thread(target=watch_states, daemon=True).start()
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
