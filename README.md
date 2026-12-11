@@ -99,10 +99,15 @@ Un scénario est une suite d'étapes rejouée `repeat` fois :
 | `random` | couleur tirée au hasard à chaque étape |
 | `brightness` | 1–100 |
 | `ms` | durée de l'étape |
-| `fade` | interpole depuis l'étape précédente |
+| `fade` | (hérité) interpole depuis l'étape précédente |
+| `snap` | changement immédiat, sans fondu (orages, stroboscopes) |
 | `on` | `false` pour éteindre |
 | `devices` | liste d'identifiants ; vide = toutes les lampes |
 | `end` | `off` (défaut) éteint à la fin, `keep` laisse allumé, `restore` remet l'état d'avant |
+
+Chaque étape est un **fondu** : la couleur et la luminosité glissent sur la durée `ms`,
+image par image, cadencées sur l'horloge (une écriture lente décale d'une image au lieu de
+casser le rythme). Pour un changement net, mettre `"snap": true`.
 
 À la fin d'un scénario, les lampes sont **éteintes par défaut** — c'est le comportement attendu
 pour les effets (discothèque, police, arc-en-ciel). Pour une ambiance qui doit rester allumée

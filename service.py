@@ -109,6 +109,19 @@ def hex_colour(rgb: list[int], level: float) -> str:
     return f"{round(hue * 360):04x}{round(sat * 1000):04x}{round(value * 1000):04x}"
 
 
+def hsv_of(rgb: list[int]) -> tuple[float, float]:
+    r, g, b = (max(0, min(255, int(c))) / 255.0 for c in rgb)
+    hue, sat, _ = colorsys.rgb_to_hsv(r, g, b)
+    return hue, sat
+
+
+def hex_hsv(hue: float, sat: float, level: float) -> str:
+    hue = max(0.0, min(1.0, hue))
+    sat = max(0.0, min(1.0, sat))
+    level = max(0.0, min(1.0, level))
+    return f"{round(hue * 360):04x}{round(sat * 1000):04x}{round(level * 1000):04x}"
+
+
 # --- materiel garde ouvert et etat mis en cache --------------------------------
 # Ouvrir une socket a chaque effet coutait ~200 ms avant la premiere lumiere.
 # On garde les connexions et on rafraichit l'etat de fond en fond.
@@ -156,14 +169,84 @@ def watch_states(interval: float = 25.0) -> None:
         time.sleep(interval)
 
 
-def ramp(dev, rgb: list[int], start: float, end: float, ms: int, steps: int = 3) -> None:
-    """Montee ou descente douce entre deux niveaux, en quelques ecritures."""
-    if steps < 1:
+def write_payload(targets: list[dict], payload: dict) -> None:
+    def one(d):
+        try:
+            device_for(d).set_multiple_values(payload)
+            _states[d["id"]] = dict(payload)  # pour que l'interface suive en direct
+        except Exception:
+            _devices.pop(d["id"], None)
+
+    fan_out(one, targets)
+
+
+def glide(targets: list[dict], start: tuple[float, float, float],
+          end: tuple[float, float, float], ms: int,
+          stop: threading.Event | None = None) -> None:
+    """Transition douce, cadencee sur l'horloge murale.
+
+    Chaque ecriture Tuya prend 50-100 ms : on calcule l'image a afficher d'apres le
+    temps ecoule, pas d'apres le nombre d'ecritures. Une ecriture lente decale donc
+    d'une image au lieu de casser le rythme, ce qui evite l'effet saccade.
+    """
+    if ms <= 0:
         return
-    for i in range(1, steps + 1):
-        level = start + (end - start) * i / steps
-        dev.set_multiple_values({"20": True, "21": "colour", "24": hex_colour(rgb, level)})
-        time.sleep(max(0.0, ms / 1000.0 / steps))
+    h0, s0, l0 = start
+    h1, s1, l1 = end
+    dh = ((h1 - h0 + 0.5) % 1.0) - 0.5  # chemin le plus court sur la roue
+    frames = max(3, min(16, round(ms / 70)))
+    t0 = time.time()
+    for i in range(1, frames + 1):
+        if stop is not None and stop.is_set():
+            return
+        p = i / frames
+        eased = 0.5 - 0.5 * math.cos(math.pi * p)  # depart et arrivee adoucis
+        write_payload(targets, {
+            "20": True, "21": "colour",
+            "24": hex_hsv(h0 + dh * eased, s0 + (s1 - s0) * eased, l0 + (l1 - l0) * eased),
+        })
+        delay = t0 + (ms / 1000.0) * p - time.time()
+        if delay > 0:
+            time.sleep(delay)
+
+
+def fade_out(targets: list[dict], ms: int = 520) -> None:
+    """Extinction douce : chaque lampe part de sa propre couleur et baisse ensemble."""
+    starts: dict[str, tuple[float, float, float]] = {}
+    for d in targets:
+        hex24 = (_states.get(d["id"]) or {}).get("24")
+        if isinstance(hex24, str) and len(hex24) == 12:
+            try:
+                h = int(hex24[0:4], 16) / 360.0
+                s = int(hex24[4:8], 16) / 1000.0
+                lv = int(hex24[8:12], 16) / 1000.0
+            except ValueError:
+                h, s, lv = 0.0, 0.0, 0.5
+        else:
+            h, s, lv = 0.0, 0.0, 0.5
+        starts[d["id"]] = (h, s, lv)
+
+    frames = max(3, min(9, int(ms / 70)))
+    t0 = time.time()
+    for i in range(1, frames + 1):
+        p = i / frames
+        eased = 0.5 - 0.5 * math.cos(math.pi * p)
+
+        def one(d, eased=eased):
+            h, s, lv = starts[d["id"]]
+            payload = {"20": True, "21": "colour", "24": hex_hsv(h, s, max(0.0, lv * (1 - eased)))}
+            try:
+                device_for(d).set_multiple_values(payload)
+                _states[d["id"]] = dict(payload)
+            except Exception:
+                _devices.pop(d["id"], None)
+
+        fan_out(one, targets)
+        delay = t0 + (ms / 1000.0) * p - time.time()
+        if delay > 0:
+            time.sleep(delay)
+
+    write_payload(targets, {"20": False})
 
 
 def play(dev_cfg: dict, effect: dict) -> None:
@@ -184,6 +267,7 @@ def play(dev_cfg: dict, effect: dict) -> None:
         kind = effect.get("kind", "pulse")
 
         on = {"20": True, "21": "colour", "24": hex_colour(target, peak)}
+        hue, sat = hsv_of(target)
 
         if kind == "flash":
             for _ in range(max(1, duration // 350)):
@@ -192,21 +276,21 @@ def play(dev_cfg: dict, effect: dict) -> None:
                 dev.set_multiple_values({"20": False})
                 time.sleep(0.16)
         elif kind == "breathe":
-            steps = 10
-            for i in range(steps + 1):
-                level = peak * math.sin(math.pi * i / steps)
-                dev.set_multiple_values(
-                    {"20": True, "21": "colour", "24": hex_colour(target, level)}
-                )
-                time.sleep(duration / 1000.0 / steps)
+            # respiration longue : montee, plateau, retour, sur une seule courbe
+            up = max(400, int(duration * 0.45))
+            down = max(400, int(duration * 0.45))
+            glide([dev_cfg], (hue, sat, 0.02), (hue, sat, peak), up)
+            glide([dev_cfg], (hue, sat, peak), (hue, sat, peak * 0.85),
+                  max(100, duration - up - down))
+            glide([dev_cfg], (hue, sat, peak * 0.85), (hue, sat, 0.02), down)
         elif kind == "breath":
-            # respiration courte : montee rapide, maintien, retour doux
-            attack = int(effect.get("attack_ms", 140))
+            # respiration courte : attaque douce, maintien, retour doux
+            attack = int(effect.get("attack_ms", 220))
             hold = int(effect.get("hold_ms", 250))
-            release = int(effect.get("release_ms", 420))
-            ramp(dev, target, 0.05, peak, attack)
+            release = int(effect.get("release_ms", 450))
+            glide([dev_cfg], (hue, sat, 0.02), (hue, sat, peak), attack)
             time.sleep(hold / 1000.0)
-            ramp(dev, target, peak, 0.05, release)
+            glide([dev_cfg], (hue, sat, peak), (hue, sat, 0.02), release)
         else:  # pulse : tout de suite au maximum, puis retour a l'etat d'avant
             dev.set_multiple_values(on)
             time.sleep(duration / 1000.0)
@@ -352,15 +436,7 @@ def write_all(targets: list[dict], rgb: list[int], level: float, on: bool = True
     payload = (
         {"20": True, "21": "colour", "24": hex_colour(rgb, level)} if on else {"20": False}
     )
-
-    def one(d):
-        try:
-            device_for(d).set_multiple_values(payload)
-            _states[d["id"]] = dict(payload)  # pour que l'interface suive en direct
-        except Exception:
-            _devices.pop(d["id"], None)
-
-    fan_out(one, targets)
+    write_payload(targets, payload)
 
 
 def apply_set(ids: list[str] | None, on: bool | None, rgb: list[int] | None,
@@ -371,9 +447,7 @@ def apply_set(ids: list[str] | None, on: bool | None, rgb: list[int] | None,
         return {"ok": False, "error": "aucune lampe joignable"}
 
     if on is False:
-        write_all(targets, [255, 255, 255], 0, on=False)
-        for d in targets:
-            _states.setdefault(d["id"], {})["20"] = False
+        fade_out(targets, 380)
         return {"ok": True, "applied": len(targets)}
 
     def one(d):
@@ -400,42 +474,48 @@ def stop_scenario() -> None:
 
 
 def _play_steps(scenario: dict, targets: list[dict], stop: threading.Event) -> None:
-    cur_rgb = [255, 255, 255]
-    cur_level = 0.0
+    hue, sat, level = 0.0, 0.0, 0.0
     repeat = max(1, int(scenario.get("repeat", 1)))
     steps = scenario.get("steps") or []
     for _ in range(repeat):
         for step in steps:
             if stop.is_set():
                 return
-            started = time.time()
             ms = max(60, int(step.get("ms", 250)))
 
             if step.get("on") is False:
-                write_all(targets, cur_rgb, 0, on=False)
-                cur_level = 0.0
-                time.sleep(ms / 1000.0)
+                if step.get("snap"):
+                    write_all(targets, [255, 255, 255], 0, on=False)
+                else:
+                    glide(targets, (hue, sat, max(level, 0.02)), (hue, sat, 0.0),
+                          min(ms, 600), stop)
+                    write_all(targets, [255, 255, 255], 0, on=False)
+                level = 0.0
                 continue
 
-            rgb = step.get("rgb") or cur_rgb
+            rgb = step.get("rgb") or [255, 255, 255]
             if step.get("random"):
                 r, g, b = colorsys.hsv_to_rgb(random.random(), 1.0, 1.0)
                 rgb = [round(r * 255), round(g * 255), round(b * 255)]
-            level = max(0.0, min(1.0, float(step.get("brightness", 100)) / 100.0))
+            target_level = max(0.0, min(1.0, float(step.get("brightness", 100)) / 100.0))
+            target_hue, target_sat = hsv_of(rgb)
 
-            if step.get("fade"):
-                subs = 4
-                start = cur_level
-                for i in range(1, subs + 1):
-                    if stop.is_set():
-                        return
-                    write_all(targets, rgb, max(0.02, start + (level - start) * i / subs))
-                    time.sleep(min(0.08, ms / 1000.0 / subs))
+            if step.get("snap"):
+                write_all(targets, rgb, max(0.02, target_level))
+                time.sleep(ms / 1000.0)
             else:
-                write_all(targets, rgb, max(0.02, level))
-                time.sleep(max(0.0, ms / 1000.0 - (time.time() - started)))
+                start_level = max(0.02, level) if level > 0.02 else 0.02
+                # depuis l'extinction, on ne fait pas tourner la teinte inutilement
+                start_hue, start_sat = (hue, sat) if level > 0.02 else (target_hue, target_sat)
+                glide(
+                    targets,
+                    (start_hue, start_sat, start_level),
+                    (target_hue, target_sat, max(0.02, target_level)),
+                    ms,
+                    stop,
+                )
 
-            cur_rgb, cur_level = rgb, level
+            hue, sat, level = target_hue, target_sat, target_level
 
 
 def apply_end(scenario: dict, targets: list[dict], previous: dict) -> None:
@@ -450,7 +530,7 @@ def apply_end(scenario: dict, targets: list[dict], previous: dict) -> None:
             except Exception:
                 pass
         return
-    write_all(targets, [255, 255, 255], 0, on=False)
+    fade_out(targets)
 
 
 def run_scenario(name: str) -> tuple[bool, str]:

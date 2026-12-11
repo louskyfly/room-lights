@@ -175,23 +175,23 @@
       "steps": [
         {
           "random": true,
-          "brightness": 95,
-          "ms": 150
+          "brightness": 85,
+          "ms": 260
         },
         {
           "random": true,
-          "brightness": 95,
-          "ms": 150
+          "brightness": 85,
+          "ms": 260
         },
         {
           "random": true,
-          "brightness": 95,
-          "ms": 150
+          "brightness": 85,
+          "ms": 260
         },
         {
           "random": true,
-          "brightness": 95,
-          "ms": 150
+          "brightness": 85,
+          "ms": 260
         }
       ]
     },
@@ -207,8 +207,8 @@
             0,
             0
           ],
-          "brightness": 95,
-          "ms": 260
+          "brightness": 85,
+          "ms": 420
         },
         {
           "rgb": [
@@ -216,8 +216,8 @@
             60,
             255
           ],
-          "brightness": 95,
-          "ms": 260
+          "brightness": 85,
+          "ms": 420
         }
       ]
     },
@@ -233,8 +233,8 @@
             0,
             0
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -242,8 +242,8 @@
             140,
             0
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -251,8 +251,8 @@
             240,
             0
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -260,8 +260,8 @@
             220,
             60
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -269,8 +269,8 @@
             190,
             255
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -278,8 +278,8 @@
             60,
             255
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         },
         {
           "rgb": [
@@ -287,8 +287,8 @@
             50,
             255
           ],
-          "brightness": 85,
-          "ms": 260
+          "brightness": 80,
+          "ms": 380
         }
       ]
     },
@@ -363,7 +363,7 @@
             40
           ],
           "brightness": 34,
-          "ms": 180
+          "ms": 360
         },
         {
           "rgb": [
@@ -372,7 +372,7 @@
             70
           ],
           "brightness": 42,
-          "ms": 220
+          "ms": 360
         },
         {
           "rgb": [
@@ -381,7 +381,7 @@
             30
           ],
           "brightness": 30,
-          "ms": 160
+          "ms": 360
         },
         {
           "rgb": [
@@ -390,7 +390,7 @@
             55
           ],
           "brightness": 38,
-          "ms": 260
+          "ms": 360
         }
       ]
     },
@@ -482,8 +482,9 @@
             230,
             255
           ],
-          "brightness": 100,
-          "ms": 70
+          "brightness": 85,
+          "ms": 70,
+          "snap": true
         },
         {
           "on": false,
@@ -495,8 +496,9 @@
             230,
             255
           ],
-          "brightness": 60,
-          "ms": 60
+          "brightness": 51,
+          "ms": 60,
+          "snap": true
         },
         {
           "on": false,
@@ -512,8 +514,8 @@
       "steps": [
         {
           "random": true,
-          "brightness": 55,
-          "ms": 120
+          "brightness": 52,
+          "ms": 220
         },
         {
           "rgb": [
@@ -521,13 +523,13 @@
             90,
             10
           ],
-          "brightness": 40,
-          "ms": 140
+          "brightness": 38,
+          "ms": 220
         },
         {
           "random": true,
-          "brightness": 62,
-          "ms": 110
+          "brightness": 58,
+          "ms": 220
         },
         {
           "rgb": [
@@ -535,8 +537,8 @@
             60,
             0
           ],
-          "brightness": 32,
-          "ms": 180
+          "brightness": 30,
+          "ms": 220
         }
       ]
     },
@@ -552,8 +554,8 @@
             20,
             20
           ],
-          "brightness": 80,
-          "ms": 380
+          "brightness": 76,
+          "ms": 600
         },
         {
           "rgb": [
@@ -561,8 +563,8 @@
             190,
             70
           ],
-          "brightness": 80,
-          "ms": 380
+          "brightness": 76,
+          "ms": 600
         }
       ]
     },
