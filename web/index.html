@@ -324,6 +324,21 @@ function loadRemoteStore() {
   } catch (_) { remoteBase = ""; remoteToken = ""; }
 }
 
+function applyHashPairing() {
+  try {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const base = params.get("base");
+    const key = params.get("key") || params.get("token");
+    let changed = false;
+    if (base && /^https:\/\//.test(base)) { remoteBase = base.trim().replace(/\/+$/, ""); changed = true; }
+    if (key) { remoteToken = key.trim(); changed = true; }
+    if (changed) {
+      saveRemoteStore();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+    }
+  } catch (_) {}
+}
+
 function saveRemoteStore() {
   try { localStorage.setItem(REMOTE_STORE, JSON.stringify({ base: remoteBase, token: remoteToken })); } catch (_) {}
 }
@@ -799,6 +814,7 @@ $("remoteBase").addEventListener("keydown", (e) => { if (e.key === "Enter") $("r
 if (REMOTE) {
   document.body.classList.add("remote");
   loadRemoteStore();
+  applyHashPairing();
   (async () => {
     await fetchPointer(true);
     if (!remoteBase) {

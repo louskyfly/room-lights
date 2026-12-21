@@ -9,6 +9,7 @@ pair-qr.png
 snapshot.json
 muse_bridge.local.json
 remote.local.json
+remote-pair.png
 *.log
 
 # outils
