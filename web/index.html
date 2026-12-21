@@ -3,178 +3,368 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#070b10">
 <title>room-lights</title>
 <style>
   :root {
-    --bg: #0b0f14; --card: #131a22; --card2: #1a242e; --line: #243140;
-    --text: #e8f0f7; --muted: #8fa3b6; --accent: #4ade80; --danger: #f87171;
-    --radius: 16px;
+    --bg: #070b10;
+    --card: #101922;
+    --card-2: #16222e;
+    --line: rgba(255, 255, 255, .07);
+    --line-2: rgba(255, 255, 255, .13);
+    --text: #ecf4fb;
+    --muted: #8ba1b5;
+    --faint: #63798c;
+    --accent: #5be49b;
+    --accent-ink: #052115;
+    --accent-soft: rgba(91, 228, 155, .14);
+    --danger: #ff7b7b;
+    --radius: 20px;
+    --radius-sm: 14px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .25);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom));
+    margin: 0;
+    color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 480px at 100% -10%, rgba(91, 228, 155, .11), transparent 65%),
+      radial-gradient(700px 420px at -10% 15%, rgba(80, 140, 255, .10), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
     overflow-x: hidden;
   }
-  header { display: flex; align-items: center; gap: 10px; padding: 18px 2px 6px; }
-  h1 { font-size: 19px; margin: 0; letter-spacing: -0.02em; font-weight: 650; }
-  .spacer { flex: 1; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3d4b5b; }
-  .dot.live { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted);
-       margin: 26px 2px 10px; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));
+  }
+
+  /* header */
+  .top { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #37495a; flex: none; transition: background .2s, box-shadow .2s; }
+  .dot.live { background: var(--accent); box-shadow: 0 0 0 4px rgba(91, 228, 155, .12), 0 0 14px rgba(91, 228, 155, .8); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(91, 228, 155, .03), 0 0 22px rgba(91, 228, 155, .9); } }
+  h1 { font-size: 22px; line-height: 1.1; margin: 0; letter-spacing: -.03em; font-weight: 700; }
+  .sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+  button { font: inherit; cursor: pointer; color: var(--text); }
+  button:disabled { opacity: .45; cursor: default; }
+  .ghost { background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--muted); transition: color .15s, border-color .15s, background .15s; }
+  .ghost:hover { color: var(--text); border-color: var(--accent); }
+  .primary { background: linear-gradient(135deg, #6cf2b1, #40d58a); color: var(--accent-ink); border: none; border-radius: var(--radius-sm); padding: 13px 18px; font-weight: 700; font-size: 14.5px; box-shadow: 0 6px 20px rgba(91, 228, 155, .2); transition: transform .08s ease, filter .15s ease; }
+  .primary:active { transform: scale(.98); filter: brightness(.96); }
+  .full { width: 100%; }
+
+  /* quick power */
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+  .quickbtn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 14px; border-radius: 18px; border: 1px solid var(--line);
+    background: linear-gradient(160deg, #14202b 0%, #0f1821 100%);
+    box-shadow: var(--shadow); font-weight: 650; font-size: 14px; text-align: left;
+    transition: transform .08s ease, border-color .15s ease;
+  }
+  .quickbtn:active { transform: scale(.975); }
+  .quickbtn .ic { width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center; font-size: 16px; background: var(--accent-soft); color: var(--accent); }
+  .quickbtn.off .ic { background: rgba(255, 255, 255, .06); color: var(--muted); }
+
+  /* sections */
+  section { margin-top: 28px; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 10px; }
+  h2 { margin: 0; font-size: 11.5px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .sec-note { font-size: 11px; color: var(--faint); }
+
+  /* scenario cards */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 350px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px 12px; cursor: pointer; transition: transform .08s ease, border-color .15s ease;
-    user-select: none;
+    position: relative; overflow: hidden; min-height: 94px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 14px 12px 13px; border-radius: 18px; border: 1px solid var(--line);
+    background: linear-gradient(160deg, #121d27 0%, #0f171f 100%);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .16);
+    cursor: pointer; user-select: none;
+    transition: transform .10s ease, border-color .18s ease, box-shadow .18s ease;
   }
-  .card:active { transform: scale(.97); }
-  .card.on { border-color: var(--accent); }
-  .card .icon { font-size: 22px; line-height: 1; }
-  .card .name { margin-top: 8px; font-size: 13.5px; font-weight: 550; }
-  .card .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-  .card .head { display: flex; align-items: center; justify-content: space-between; }
-  .swatch { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    font-size: 12.5px; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line);
-    background: var(--card2); color: var(--muted); cursor: pointer;
+  .card::after {
+    content: ""; position: absolute; right: -28px; bottom: -42px; width: 100px; height: 100px;
+    border-radius: 50%; background: var(--glow, transparent); filter: blur(30px);
+    opacity: .20; pointer-events: none; transition: opacity .2s ease;
   }
-  .chip.on { border-color: var(--accent); color: var(--text); }
-  .row { display: flex; gap: 10px; min-width: 0; }
-  .row.wrap { flex-wrap: wrap; }
-  .panel {
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 14px;
+  .card:active { transform: scale(.972); }
+  .card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 26px rgba(91, 228, 155, .16); }
+  .card.on::after { opacity: .42; }
+  .card .icon { font-size: 22px; line-height: 1; position: relative; z-index: 1; }
+  .card .name { margin-top: 10px; font-size: 13px; line-height: 1.25; font-weight: 600; position: relative; z-index: 1; }
+  .card .swatch { position: absolute; top: 14px; right: 13px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px 1px currentColor; }
+
+  .newbtn {
+    width: 100%; margin-top: 10px; padding: 13px; border-radius: 16px;
+    border: 1px dashed var(--line-2); background: transparent; color: var(--muted);
+    font-size: 13.5px; font-weight: 600; transition: color .15s, border-color .15s, background .15s;
   }
-  button {
-    font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
-    border-radius: 12px; padding: 11px 14px; cursor: pointer; font-weight: 550;
-  }
-  button:active { transform: scale(.98); }
-  button.primary { background: var(--accent); color: #06210f; border-color: transparent; }
-  button.ghost { background: transparent; }
-  button.danger { color: var(--danger); border-color: #43262b; }
-  button:disabled { opacity: .45; }
+  .newbtn:hover { color: var(--text); border-color: var(--accent); background: rgba(91, 228, 155, .04); }
+
+  /* panels */
+  .panel { background: linear-gradient(165deg, #111b24 0%, #0e161e 100%); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+
+  .direct-row { display: flex; align-items: center; gap: 14px; }
+  .colorwrap { width: 62px; height: 56px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); flex: none; }
+  .colorwrap input[type=color] { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: none; border-radius: 0; }
   .flex1 { flex: 1 1 0; min-width: 0; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  input[type=color] {
-    width: 56px; height: 44px; padding: 0; border: 1px solid var(--line);
-    border-radius: 12px; background: var(--card2);
+  .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .lbl b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .direct .primary { margin-top: 14px; }
+
+  .mode-row { display: flex; gap: 10px; align-items: stretch; }
+  .select {
+    appearance: none; -webkit-appearance: none;
+    min-width: 0; width: 100%; padding: 12px 36px 12px 13px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line-2);
+    background: var(--card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238ba1b5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center;
+    color: var(--text); font: inherit; font-size: 14px; outline: none;
   }
-  input[type=text], input[type=number] {
-    font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
-    border-radius: 10px; padding: 9px 10px; width: 100%;
-  }
-  label.field { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
-  .dev { display: flex; align-items: center; gap: 10px; padding: 11px 4px; border-bottom: 1px solid #1d2732; }
-  .dev:last-child { border-bottom: 0; }
-  .dev .nm { flex: 1; font-size: 14px; }
-  .dev .st { color: var(--muted); font-size: 12px; }
-  .sw { width: 46px; height: 27px; border-radius: 999px; background: #2a3744; position: relative; transition: background .15s; }
-  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px;
-               border-radius: 50%; background: #93a7ba; transition: transform .15s, background .15s; }
-  .sw.on { background: rgba(74,222,128,.35); }
+  .select:focus { border-color: var(--accent); }
+  .mode-row .primary { flex: none; padding-left: 16px; padding-right: 16px; }
+
+  .pixrow { padding: 2px 0 13px; }
+  .pixrow + .pixrow { border-top: 1px solid var(--line); padding-top: 13px; }
+  .pixrow .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .pixrow .nm { font-size: 14px; font-weight: 600; }
+  .pixrow .val { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* device list */
+  .dev { display: flex; align-items: center; gap: 12px; padding: 13px 2px; }
+  .dev + .dev { border-top: 1px solid var(--line); }
+  .dev .meta { flex: 1; min-width: 0; }
+  .dev .nm { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev .st { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .sw { width: 46px; height: 27px; border-radius: 999px; background: #26333f; position: relative; border: 0; padding: 0; flex: none; transition: background .18s ease; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #93a7ba; transition: transform .18s ease, background .18s ease; }
+  .sw.on { background: rgba(91, 228, 155, .35); }
   .sw.on::after { transform: translateX(19px); background: var(--accent); }
-  dialog {
-    border: 1px solid var(--line); background: var(--card); color: var(--text);
-    border-radius: 20px; padding: 0; width: min(560px, 94vw); max-height: 88vh;
-  }
-  dialog::backdrop { background: rgba(3, 7, 11, .72); backdrop-filter: blur(3px); }
-  .dlg { padding: 18px; overflow-y: auto; max-height: 88vh; }
-  .dlg h3 { margin: 0 0 4px; font-size: 17px; }
-  .step {
-    display: grid; grid-template-columns: 44px 1fr 84px 44px; gap: 8px; align-items: center;
-    background: var(--card2); border-radius: 12px; padding: 8px; margin-bottom: 8px;
-  }
-  .step input[type=color] { width: 100%; height: 38px; }
+
+  /* editor */
+  dialog { border: 1px solid var(--line-2); background: #101922; color: var(--text); border-radius: 24px; padding: 0; width: min(560px, 94vw); max-height: 88vh; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+  dialog::backdrop { background: rgba(3, 7, 11, .72); backdrop-filter: blur(4px); }
+  .dlg { padding: 20px; overflow-y: auto; max-height: 88vh; }
+  .dlg h3 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.01em; }
+  .field { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 6px; }
+  input[type=text], input[type=number] { width: 100%; font: inherit; color: var(--text); background: var(--card-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; outline: none; }
+  input[type=text]:focus, input[type=number]:focus { border-color: var(--accent); }
+  .step { display: grid; grid-template-columns: 44px 1fr 84px 44px; gap: 8px; align-items: center; background: var(--card-2); border-radius: 14px; padding: 9px; margin-bottom: 8px; }
+  .step input[type=color] { width: 100%; height: 38px; padding: 0; border: 0; border-radius: 9px; background: none; }
   .step .ms { text-align: center; }
-  .step .del { background: transparent; border: 0; color: var(--muted); font-size: 17px; padding: 4px; }
+  .step .del { background: transparent; border: 0; color: var(--muted); font-size: 18px; padding: 4px; }
   .fade { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
-  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .row2 { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: inherit; font-size: 12.5px; padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card-2); color: var(--muted); cursor: pointer; }
+  .chip.on { border-color: var(--accent); color: var(--text); background: rgba(91, 228, 155, .10); }
+  .danger { background: transparent; border: 1px solid rgba(255, 123, 123, .35); color: var(--danger); border-radius: 12px; padding: 10px 14px; font-weight: 600; }
+  .wide { width: 100%; }
+
+  .gate {
+    position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+    padding: 18px; background: rgba(3, 7, 11, .82); backdrop-filter: blur(10px);
+  }
+  .gate-card {
+    width: min(420px, 100%); background: var(--card); border: 1px solid var(--line-2);
+    border-radius: 24px; padding: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  .gate-card h2 { margin: 6px 0 4px; font-size: 21px; letter-spacing: -.02em; }
+  .gate-card .eyebrow { font-size: 11px; color: var(--accent); letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+  .gate-card input[type=text], .gate-card input[type=password] { width: 100%; font: inherit; color: var(--text); background: var(--card-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 11px 12px; outline: none; }
+  .gate-card input:focus { border-color: var(--accent); }
+  .gate-card .error { color: var(--danger); font-size: 12.5px; margin: 12px 0 0; }
+  body.remote .sub { color: var(--accent); }
+
   .toast {
-    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(12px);
-    background: #16212c; border: 1px solid var(--line); color: var(--text);
-    padding: 10px 16px; border-radius: 999px; font-size: 13px; opacity: 0;
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(10px);
+    background: #16232f; border: 1px solid var(--line-2); color: var(--text);
+    padding: 11px 17px; border-radius: 999px; font-size: 13px; opacity: 0;
     transition: opacity .18s, transform .18s; pointer-events: none; z-index: 50;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35); max-width: 90vw; text-align: center;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header>
-  <span class="dot" id="live"></span>
-  <h1>room-lights</h1>
-  <span class="spacer"></span>
-  <button class="ghost" id="stopBtn" hidden>Stop</button>
-</header>
-
-<h2>Scénarios</h2>
-<div class="grid" id="scenarios"></div>
-
-<h2>Réglage direct</h2>
-<div class="panel">
-  <div class="row" style="align-items:center">
-    <input type="color" id="color" value="#22c55e">
-    <div class="flex1">
-      <input type="range" id="brightness" min="1" max="100" value="70">
-      <div class="hint"><span id="brightLabel">70</span> % de luminosité</div>
+<main>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" id="live"></span>
+      <div>
+        <h1>room-lights</h1>
+        <p class="sub" id="subtitle">Les lumières de la chambre</p>
+      </div>
     </div>
-  </div>
-  <div class="row" style="margin-top:12px">
-    <button class="primary flex1" id="applyBtn">Appliquer</button>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <button class="flex1" id="allOn">Tout allumer</button>
-    <button class="flex1" id="allOff">Tout éteindre</button>
-  </div>
-</div>
+    <button class="ghost" id="stopBtn" hidden>Arrêter</button>
+  </header>
 
-<h2>Lampes</h2>
-<div class="panel" id="devices"></div>
+  <div class="quick">
+    <button class="quickbtn" id="allOn"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span><span>Tout allumer</span></button>
+    <button class="quickbtn off" id="allOff"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg></span><span>Tout éteindre</span></button>
+  </div>
 
-<h2>Créer</h2>
-<div class="row">
-  <button class="flex1" id="newBtn">Nouveau scénario</button>
-</div>
+  <section>
+    <div class="sec-head"><h2>Scénarios</h2><span class="sec-note" id="scenariosNote">toute la pièce</span></div>
+    <div class="grid" id="scenarios"></div>
+    <button class="newbtn" id="newBtn">＋ Nouveau scénario</button>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Réglage direct</h2></div>
+    <div class="panel">
+      <div class="direct-row">
+        <label class="colorwrap"><input type="color" id="color" value="#22c55e" aria-label="Couleur"></label>
+        <div class="flex1">
+          <div class="lbl"><span>Luminosité</span><b id="brightLabel">70 %</b></div>
+          <input type="range" id="brightness" min="1" max="100" value="70">
+        </div>
+      </div>
+      <button class="primary full" id="applyBtn">Appliquer la couleur</button>
+    </div>
+  </section>
+
+  <section id="modesSec" hidden>
+    <div class="sec-head"><h2>Modes natifs</h2><span class="sec-note" id="modesNote"></span></div>
+    <div class="panel">
+      <div class="mode-row">
+        <select class="select" id="modeSelect" aria-label="Mode"></select>
+        <button class="primary" id="modeBtn">Activer</button>
+      </div>
+      <p class="hint" id="modesHint"></p>
+    </div>
+  </section>
+
+  <section id="pixelsSec" hidden>
+    <div class="sec-head"><h2>Longueur active</h2><span class="sec-note">n'allumer qu'une partie</span></div>
+    <div class="panel" id="pixelsPanel"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Lampes</h2><span class="sec-note" id="devicesNote"></span></div>
+    <div class="panel" id="devices"></div>
+  </section>
+</main>
 
 <dialog id="editor">
   <div class="dlg">
     <h3 id="edTitle">Scénario</h3>
     <label class="field">Nom</label>
-    <input type="text" id="edName" placeholder="Ambiance cinema">
+    <input type="text" id="edName" placeholder="Ambiance cinéma">
     <label class="field">Répétitions</label>
     <input type="number" id="edRepeat" min="1" max="999" value="1">
     <label class="field">Étapes</label>
     <div id="steps"></div>
-    <button class="ghost" id="addStep" style="width:100%">+ Ajouter une étape</button>
-    <div class="hint">« Fondu » interpole depuis l'étape précédente sur la durée indiquée.</div>
+    <button class="ghost wide" id="addStep" style="border-radius:12px">＋ Ajouter une étape</button>
+    <p class="hint">« Fondu » traverse un bref assombrissement pour changer de couleur sans couleur intermédiaire.</p>
     <label class="field">Lampes concernées</label>
     <div class="chips" id="edDevices"></div>
-    <div class="hint">Aucune sélection = toutes les lampes.</div>
+    <p class="hint">Aucune sélection = toutes les lampes.</p>
     <label class="fade" style="margin-top:12px">
       <input type="checkbox" id="edEnd" checked> Éteindre les lampes à la fin
     </label>
-    <div class="row" style="margin-top:16px">
+    <div class="row2" style="margin-top:18px">
       <button class="primary flex1" id="saveBtn">Enregistrer</button>
-      <button id="runBtn">Tester</button>
+      <button class="ghost" id="runBtn" style="border-radius:12px;padding:12px 14px">Tester</button>
       <button class="danger" id="delBtn">Supprimer</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button class="ghost flex1" id="closeBtn">Fermer</button>
-    </div>
+    <button class="ghost wide" id="closeBtn" style="margin-top:8px;border-radius:12px;padding:12px">Fermer</button>
   </div>
 </dialog>
+
+<div id="remoteGate" class="gate" hidden>
+  <div class="gate-card">
+    <span class="eyebrow">Accès distant</span>
+    <h2>Contrôler la chambre</h2>
+    <p class="hint">Le jeton d'accès se trouve dans <code>remote.local.json</code> sur le PC. Il reste enregistré uniquement sur cet appareil.</p>
+    <label class="field" for="remoteBase">Adresse du serveur</label>
+    <input type="text" id="remoteBase" autocomplete="off" spellcheck="false" placeholder="https://…trycloudflare.com">
+    <label class="field" for="remoteToken">Jeton d'accès</label>
+    <input type="password" id="remoteToken" autocomplete="off" spellcheck="false" placeholder="Jeton distant">
+    <button class="primary full" id="remoteConnect" type="button" style="margin-top:14px">Se connecter</button>
+    <p id="remoteError" class="error" hidden></p>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const state = { running: null, devices: [], scenarios: [] };
+const state = { running: null, devices: [], scenarios: [], modes: [] };
 let editing = null;
+let pending = 0; // actions en cours : on ne laisse pas le polling ecraser l'affichage optimiste
+
+const REMOTE = /(^|\.)github\.io$/i.test(location.hostname);
+const REMOTE_POINTER_GIST = "2a9eba1146972ab1d11b61fbc408d137";
+const REMOTE_STORE = "room-lights-remote-v1";
+let remoteBase = "";
+let remoteToken = "";
+let lastPointerFetch = 0;
+let appStarted = false;
+
+function loadRemoteStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMOTE_STORE) || "{}");
+    remoteBase = String(saved.base || "").replace(/\/+$/, "");
+    remoteToken = String(saved.token || "");
+  } catch (_) { remoteBase = ""; remoteToken = ""; }
+}
+
+function saveRemoteStore() {
+  try { localStorage.setItem(REMOTE_STORE, JSON.stringify({ base: remoteBase, token: remoteToken })); } catch (_) {}
+}
+
+async function fetchPointer(force = false) {
+  const now = Date.now();
+  if (!force && now - lastPointerFetch < 15000 && remoteBase) return remoteBase;
+  lastPointerFetch = now;
+  try {
+    const res = await fetch(`https://api.github.com/gists/${REMOTE_POINTER_GIST}?t=${now}`, {
+      cache: "no-store", headers: { Accept: "application/vnd.github+json" }
+    });
+    if (!res.ok) return remoteBase;
+    const data = await res.json();
+    const raw = data?.files?.["room-lights.json"]?.content || "";
+    const pointer = JSON.parse(raw);
+    if (pointer && typeof pointer.url === "string" && /^https:\/\//.test(pointer.url)) {
+      const next = pointer.url.trim().replace(/\/+$/, "");
+      if (next !== remoteBase) { remoteBase = next; saveRemoteStore(); }
+    }
+  } catch (_) {}
+  return remoteBase;
+}
+
+function gateMessage(message) {
+  $("remoteError").textContent = message || "";
+  $("remoteError").hidden = !message;
+}
+
+function openRemoteGate(message = "") {
+  if (!REMOTE) return;
+  $("remoteBase").value = remoteBase || "";
+  $("remoteToken").value = remoteToken || "";
+  $("remoteGate").hidden = false;
+  gateMessage(message);
+  setTimeout(() => {
+    try { ($("remoteToken").value ? $("remoteToken") : $("remoteBase")).focus(); } catch (_) {}
+  }, 60);
+}
+
+function closeRemoteGate() { $("remoteGate").hidden = true; }
 
 function toast(msg) {
   const el = $("toast");
@@ -185,25 +375,80 @@ function toast(msg) {
 }
 
 async function api(path, body) {
-  const opts = body === undefined ? {} : {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
-  };
-  const res = await fetch(path, opts);
+  const opts = {};
+  const headers = {};
+  if (REMOTE) headers.Authorization = "Bearer " + remoteToken;
+  if (body !== undefined) {
+    opts.method = "POST";
+    headers["content-type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  if (Object.keys(headers).length) opts.headers = headers;
+  if (REMOTE) opts.cache = "no-store";
+  let res;
+  try {
+    res = await fetch((REMOTE ? remoteBase : "") + path, opts);
+  } catch (_) {
+    if (REMOTE) {
+      const previous = remoteBase;
+      await fetchPointer(true);
+      if (remoteBase && remoteBase !== previous) {
+        try { res = await fetch(remoteBase + path, opts); } catch (_) { res = null; }
+      }
+      if (!res) {
+        $("subtitle").textContent = "Serveur injoignable — reconnexion…";
+        throw new Error("reseau");
+      }
+    } else {
+      throw new Error("reseau");
+    }
+  }
+  if (REMOTE && res.status === 401) {
+    openRemoteGate("Jeton refusé. Vérifie le jeton d'accès.");
+    throw new Error("auth");
+  }
   return res.json().catch(() => ({}));
 }
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const rgbToHex = (rgb) => "#" + (rgb || [255, 255, 255])
   .map((c) => Math.max(0, Math.min(255, c | 0)).toString(16).padStart(2, "0")).join("");
+const joinFr = (names) => names.length < 2 ? (names[0] || "") : names.slice(0, -1).join(", ") + " et " + names[names.length - 1];
 
-async function refresh() {
-  const data = await api("/api/state");
+async function refresh(force = false) {
+  if (pending > 0 && !force) return;
+  let data;
+  try {
+    data = await api("/api/state");
+  } catch (e) {
+    $("live").classList.remove("live");
+    return;
+  }
+  if (REMOTE) $("subtitle").textContent = "Accès distant";
   state.running = data.running;
   state.devices = data.devices || [];
   $("live").classList.toggle("live", Boolean(data.running));
   $("stopBtn").hidden = !data.running;
   renderDevices();
+  renderPixels();
+  renderModes();
   if (!state.scenarios.length) await loadScenarios();
+}
+
+async function action(path, body, optimistic) {
+  pending++;
+  try {
+    if (optimistic) optimistic();
+    renderDevices();
+    renderModes();
+    const res = await api(path, body);
+    return res || {};
+  } catch (e) {
+    return { ok: false, error: "reseau" };
+  } finally {
+    pending--;
+    refresh(true);
+  }
 }
 
 async function loadScenarios() {
@@ -212,69 +457,209 @@ async function loadScenarios() {
   renderScenarios();
 }
 
+async function loadModes() {
+  const data = await api("/api/modes");
+  state.modes = data.modes || [];
+  renderModes();
+}
+
 function renderScenarios() {
   const box = $("scenarios");
   box.innerHTML = "";
   state.scenarios.forEach((s) => {
     const first = (s.steps || [])[0] || {};
-    const colour = first.random ? "#c084fc" : rgbToHex(first.on === false ? [40, 40, 40] : first.rgb || [200, 200, 200]);
+    const colour = first.random ? "#c084fc" : rgbToHex(first.on === false ? [70, 80, 92] : first.rgb || [200, 200, 200]);
     const card = document.createElement("div");
     card.className = "card" + (state.running === s.name ? " on" : "");
-    card.innerHTML = `<div class="head"><span class="icon">${s.icon || "💡"}</span>
-        <span class="swatch" style="background:${colour};color:${colour}"></span></div>
-      <div class="name"></div>
-      <div class="sub">${(s.steps || []).length} étape(s)${s.repeat > 1 ? " × " + s.repeat : ""}${
-        s.devices && s.devices.length ? " · " + s.devices.length + " lampe(s)" : ""}</div>`;
+    card.style.setProperty("--glow", colour);
+    card.innerHTML = `<span class="icon"></span><span class="swatch" style="color:${colour}"></span><span class="name"></span>`;
+    card.querySelector(".icon").textContent = s.icon || "💡";
     card.querySelector(".name").textContent = s.name;
+    card.title = s.name;
     card.addEventListener("click", () => play(s.name));
     card.addEventListener("contextmenu", (e) => { e.preventDefault(); openEditor(s); });
     let timer;
     card.addEventListener("touchstart", () => { timer = setTimeout(() => openEditor(s), 550); }, { passive: true });
     card.addEventListener("touchend", () => clearTimeout(timer));
+    card.addEventListener("touchmove", () => clearTimeout(timer), { passive: true });
     box.appendChild(card);
   });
+  const note = $("scenariosNote");
+  if (note) note.textContent = state.scenarios.length + " · toute la pièce";
 }
 
 function renderDevices() {
   const box = $("devices");
+  const online = state.devices.filter((d) => d.online).length;
+  $("devicesNote").textContent = state.devices.length ? `${online}/${state.devices.length} en ligne` : "";
   if (!state.devices.length) {
-    box.innerHTML = '<div class="hint">Aucune lampe configurée.</div>';
+    box.innerHTML = '<p class="hint" style="margin:2px 0">Aucune lampe configurée.</p>';
     return;
   }
   box.innerHTML = "";
   state.devices.forEach((d) => {
     const row = document.createElement("div");
     row.className = "dev";
-    row.innerHTML = `<div class="nm"></div>
-      <div class="st">${d.online ? (d.mode === "colour" ? "couleur" : d.mode || "—") : "hors ligne"}</div>
-      <div class="sw${d.on ? " on" : ""}"></div>`;
+    row.innerHTML = `<div class="meta"><div class="nm"></div><div class="st"></div></div>
+      <button class="sw" type="button" aria-label="Allumer ou éteindre"></button>`;
     row.querySelector(".nm").textContent = d.name;
-    row.querySelector(".sw").addEventListener("click", async () => {
-      await api("/api/set", { ids: [d.id], on: !d.on });
-      refresh();
+    let label;
+    if (!d.online) label = "Hors ligne";
+    else if (d.mode_name) label = "Mode " + d.mode_name;
+    else if (d.on) label = d.mode === "colour" ? "Allumée · couleur" : d.mode === "white" ? "Allumée · blanc" : "Allumée";
+    else label = "Éteinte";
+    row.querySelector(".st").textContent = label;
+    const sw = row.querySelector(".sw");
+    sw.classList.toggle("on", Boolean(d.on));
+    sw.addEventListener("click", () => {
+      const next = !d.on;
+      action("/api/set", { ids: [d.id], on: next }, () => {
+        d.on = next;
+        if (!next) d.mode_name = null;
+        state.running = null;
+        renderScenarios();
+      });
     });
     box.appendChild(row);
   });
 }
 
+function renderPixels() {
+  const list = state.devices.filter((d) => d.supports_pixels && d.pixels_total);
+  const sec = $("pixelsSec");
+  const panel = $("pixelsPanel");
+  sec.hidden = !list.length;
+  if (!list.length) return;
+  const key = list.map((d) => d.id + ":" + d.pixels_total).join("|");
+  if (panel.dataset.key !== key) {
+    panel.dataset.key = key;
+    panel.innerHTML = "";
+    list.forEach((d) => {
+      const row = document.createElement("div");
+      row.className = "pixrow";
+      row.innerHTML = `<div class="top"><span class="nm"></span><span class="val"></span></div>
+        <input type="range" min="1" max="${d.pixels_total}" step="1" aria-label="Longueur active">`;
+      row.querySelector(".nm").textContent = d.name;
+      const input = row.querySelector("input");
+      input.dataset.id = d.id;
+      input.addEventListener("input", () => {
+        row.querySelector(".val").textContent = `${input.value} / ${d.pixels_total} segments`;
+      });
+      input.addEventListener("change", async () => {
+        const value = +input.value;
+        const dev = state.devices.find((x) => x.id === d.id);
+        const res = await action("/api/tailor", { id: d.id, pixels: value }, () => {
+          if (dev) { dev.on = true; dev.pixels_active = value; }
+        });
+        toast(res.ok ? `Longueur : ${res.pixels} / ${res.total} segments` : (res.error || "Réglage impossible"));
+      });
+      panel.appendChild(row);
+    });
+  }
+  list.forEach((d) => {
+    const input = [...panel.querySelectorAll("input[type=range]")].find((el) => el.dataset.id === d.id);
+    if (!input) return;
+    if (document.activeElement !== input) input.value = d.pixels_active ?? d.pixels_total;
+    input.closest(".pixrow").querySelector(".val").textContent = `${input.value} / ${d.pixels_total} segments`;
+  });
+}
+
+function renderModes() {
+  const list = state.devices.filter((d) => d.scene_ready);
+  const sec = $("modesSec");
+  const select = $("modeSelect");
+  const available = list.length > 0 && state.modes.length > 0;
+  sec.hidden = !available;
+  if (!available) return;
+
+  const key = state.modes.join("|");
+  if (select.dataset.key !== key) {
+    select.dataset.key = key;
+    select.innerHTML = "";
+    state.modes.forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+  }
+
+  const names = list.map((d) => d.name);
+  const active = [...new Set(list.map((d) => d.mode_name).filter(Boolean))];
+  $("modesNote").textContent = joinFr(names);
+  if (document.activeElement !== select && active.length === 1) select.value = active[0];
+  $("modesHint").textContent = active.length
+    ? `En cours : ${joinFr(active)}. Appliquer une couleur ou un scénario arrête le mode.`
+    : `Choisis une ambiance : elle est jouée sur ${joinFr(names)}.`;
+}
+
 async function play(name) {
-  const res = await api("/api/run", { name });
-  toast(res.ok ? "Scénario lancé" : res.detail || "Échec");
-  refresh();
+  state.running = name;
+  renderScenarios();
+  pending++;
+  try {
+    const res = await api("/api/run", { name });
+    toast(res.ok ? "Scénario lancé" : res.detail || "Échec");
+  } catch (e) {
+    toast("Échec");
+  } finally {
+    pending--;
+    refresh(true);
+  }
 }
 
 $("applyBtn").addEventListener("click", async () => {
-  await api("/api/set", { rgb: hexToRgb($("color").value), brightness: +$("brightness").value, on: true });
-  toast("Appliqué");
-  refresh();
+  const rgb = hexToRgb($("color").value);
+  const brightness = +$("brightness").value;
+  const res = await action("/api/set", { rgb, brightness, on: true }, () => {
+    state.devices.forEach((d) => {
+      if (!d.online) return;
+      d.on = true; d.rgb = rgb; d.brightness = brightness; d.mode = "colour"; d.mode_name = null;
+    });
+    state.running = null;
+    renderScenarios();
+  });
+  toast(res.ok ? "Couleur appliquée" : (res.error || "Échec"));
 });
-$("allOn").addEventListener("click", async () => {
-  await api("/api/set", { on: true, rgb: hexToRgb($("color").value), brightness: +$("brightness").value });
-  refresh();
+$("allOn").addEventListener("click", () => {
+  const rgb = hexToRgb($("color").value);
+  const brightness = +$("brightness").value;
+  action("/api/set", { on: true, rgb, brightness }, () => {
+    state.devices.forEach((d) => {
+      if (!d.online) return;
+      d.on = true; d.rgb = rgb; d.brightness = brightness; d.mode = "colour"; d.mode_name = null;
+    });
+    state.running = null;
+    renderScenarios();
+  });
 });
-$("allOff").addEventListener("click", async () => { await api("/api/set", { on: false }); refresh(); });
-$("stopBtn").addEventListener("click", async () => { await api("/api/stop", {}); refresh(); });
-$("brightness").addEventListener("input", (e) => { $("brightLabel").textContent = e.target.value; });
+$("allOff").addEventListener("click", () => {
+  action("/api/set", { on: false }, () => {
+    state.devices.forEach((d) => { d.on = false; d.mode_name = null; });
+    state.running = null;
+    renderScenarios();
+  });
+});
+$("stopBtn").addEventListener("click", () => {
+  action("/api/stop", {}, () => {
+    state.running = null;
+    renderScenarios();
+  });
+});
+$("brightness").addEventListener("input", (e) => { $("brightLabel").textContent = e.target.value + " %"; });
+$("modeBtn").addEventListener("click", async () => {
+  const name = $("modeSelect").value;
+  if (!name) return;
+  const res = await action("/api/mode", { name }, () => {
+    state.devices.forEach((d) => {
+      if (!d.scene_ready || !d.online) return;
+      d.on = true; d.mode = "scene"; d.mode_name = name;
+    });
+    state.running = null;
+    renderScenarios();
+  });
+  toast(res.ok ? `Mode : ${res.mode}` : (res.error || "Mode impossible"));
+});
 
 function stepRow(step) {
   const el = document.createElement("div");
@@ -285,18 +670,19 @@ function stepRow(step) {
     <input type="color" value="${color}" ${isRandom ? "disabled" : ""}>
     <div>
       <input type="range" min="1" max="100" value="${step.brightness ?? 80}">
-      <label class="fade"><input type="checkbox" class="rnd" ${isRandom ? "checked" : ""}> aléatoire</label>
-      <label class="fade"><input type="checkbox" class="fadeBox" ${step.fade ? "checked" : ""}> fondu</label>
+      <div class="row2" style="margin-top:2px">
+        <label class="fade"><input type="checkbox" class="rnd" ${isRandom ? "checked" : ""}> aléatoire</label>
+        <label class="fade"><input type="checkbox" class="fadeBox" ${step.fade ? "checked" : ""}> fondu</label>
+      </div>
     </div>
     <input class="ms" type="number" min="60" step="20" value="${step.ms ?? 250}">
-    <button class="del" title="Supprimer">×</button>`;
+    <button class="del" title="Supprimer" type="button">×</button>`;
   el.querySelector(".del").addEventListener("click", () => el.remove());
   const rnd = el.querySelector(".rnd");
   const colour = el.querySelector("input[type=color]");
   rnd.addEventListener("change", () => {
     colour.disabled = rnd.checked;
-    if (rnd.checked) colour.style.opacity = ".35";
-    else colour.style.opacity = "1";
+    colour.style.opacity = rnd.checked ? ".35" : "1";
   });
   return el;
 }
@@ -315,7 +701,8 @@ function openEditor(scenario) {
   const picks = $("edDevices");
   picks.innerHTML = "";
   state.devices.forEach((d) => {
-    const chip = document.createElement("div");
+    const chip = document.createElement("button");
+    chip.type = "button";
     chip.className = "chip" + ((editing.devices || []).includes(d.id) ? " on" : "");
     chip.textContent = d.name;
     chip.dataset.id = d.id;
@@ -373,9 +760,71 @@ $("delBtn").addEventListener("click", async () => {
   toast("Supprimé");
 });
 
-loadScenarios();
-refresh();
-setInterval(refresh, 3000);
+async function startApp() {
+  if (appStarted) return;
+  appStarted = true;
+  await Promise.allSettled([loadScenarios(), loadModes()]);
+  refresh(true);
+  clearInterval(startApp._timer);
+  startApp._timer = setInterval(refresh, REMOTE ? 750 : 1000);
+}
+
+async function connectRemote() {
+  const base = $("remoteBase").value.trim().replace(/\/+$/, "");
+  const token = $("remoteToken").value.trim();
+  if (!/^https:\/\//.test(base)) { gateMessage("Adresse HTTPS requise."); return; }
+  if (!token) { gateMessage("Jeton d'accès requis."); return; }
+  gateMessage("");
+  try {
+    const res = await fetch(base + "/api/state", {
+      headers: { Authorization: "Bearer " + token }, cache: "no-store"
+    });
+    if (res.status === 401) { gateMessage("Jeton refusé. Vérifie le jeton d'accès."); return; }
+    if (!res.ok) throw new Error("http");
+    remoteBase = base;
+    remoteToken = token;
+    saveRemoteStore();
+    closeRemoteGate();
+    $("subtitle").textContent = "Accès distant";
+    await startApp();
+  } catch (_) {
+    gateMessage("Serveur injoignable. Vérifie l'adresse du serveur ou réessaie.");
+  }
+}
+
+$("remoteConnect").addEventListener("click", connectRemote);
+$("remoteToken").addEventListener("keydown", (e) => { if (e.key === "Enter") connectRemote(); });
+$("remoteBase").addEventListener("keydown", (e) => { if (e.key === "Enter") $("remoteToken").focus(); });
+
+if (REMOTE) {
+  document.body.classList.add("remote");
+  loadRemoteStore();
+  (async () => {
+    await fetchPointer(true);
+    if (!remoteBase) {
+      openRemoteGate("Adresse du serveur introuvable. Réessaie dans un instant ou saisis-la.");
+      return;
+    }
+    if (!remoteToken) {
+      openRemoteGate("Entre le jeton d'accès enregistré sur le PC pour te connecter.");
+      return;
+    }
+    try {
+      const res = await fetch(remoteBase + "/api/state", {
+        headers: { Authorization: "Bearer " + remoteToken }, cache: "no-store"
+      });
+      if (res.status === 401) { openRemoteGate("Jeton refusé. Vérifie le jeton d'accès."); return; }
+      if (!res.ok) throw new Error("http");
+      closeRemoteGate();
+      $("subtitle").textContent = "Accès distant";
+      await startApp();
+    } catch (_) {
+      openRemoteGate("Serveur injoignable pour le moment. Vérifie l'adresse ou réessaie.");
+    }
+  })();
+} else {
+  startApp();
+}
 </script>
 </body>
 </html>

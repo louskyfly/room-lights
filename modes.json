@@ -1,0 +1,225 @@
+{
+  "comment": "Modes des bandes LSC : value = preset natif DP51 (lit papa, source make-all/tuya-local), dp102 = scene animee DP102 (bande bureau, protocole documente par Sams337/aavdberg). Noms traduits en francais pour l'interface.",
+  "modes": [
+    {
+      "name": "Aurore boréale",
+      "value": "AR0DUlLgAABkAK5kAKZkAMFkAMxk",
+      "dp102": "ARgBIyPgAABVAIxaAAAAAF8AuVoAAAAARgEYVQAAAABVANxaAAAAAEsAqlUAAAAAPAEsUAAAAAA="
+    },
+    {
+      "name": "Bleu d'Islande",
+      "value": "ARUKUlLgAABkAMFhALQwALVSAMRj",
+      "dp102": "ARgBIyPgAABLAMg8AAAAAFoAvi0AAAAARgDSRgAAAABVALQjAAAAAEEA3FAAAAAA"
+    },
+    {
+      "name": "Express des glaciers",
+      "value": "ARYKZGRgAABkAJJfAMZg",
+      "dp102": "ARgBLS3gAABVANIeAAAAAF8AyAoAAAAAUADcMgAAAABaAMMZAAAAAEsA5jwAAAAA"
+    },
+    {
+      "name": "Mer de nuages",
+      "value": "ARcDXl5gAABkADgvAB5cANVFARpk",
+      "dp102": "ARgBHh7gAABGANIoAAAAAFUA3BQAAAAASwFKIwAAAABQABQoAAAAAEEBBDIAAAAA"
+    },
+    {
+      "name": "Feux d'artifice sur la mer",
+      "value": "ARgCZGTgAABkALI5AQpkAS1kAT9k",
+      "dp102": "ARgBPDzgAABaAABVAAAAAFUALVoAAAAAUAC0SwAAAABaANxVAAAAAFABQFAAAAAAVQEiSwAAAAA="
+    },
+    {
+      "name": "Chalet dans la neige",
+      "value": "ARkKVFRgAABkALEsAMBk",
+      "dp102": "ARgBHh7gAABLAB5LAAAAAFUALTwAAAAAUAAZRgAAAABBANIjAAAAAEYAyBkAAAAA"
+    },
+    {
+      "name": "Nuit de lucioles",
+      "value": "ARoDS0vgAABkAOA5AQlT",
+      "dp102": "ARgBLS3gAABGADJQAAAAAFUAN1UAAAAAPABaUAAAAABLANJGAAAAADcAtDwAAAAA"
+    },
+    {
+      "name": "Pays du Nord",
+      "value": "ARsDX19gAABkAK45AMRdAPlk",
+      "dp102": "ARgBIyPgAABQANxQAAAAAEYBBEsAAAAASwCWSwAAAAA8ASxGAAAAAFUAvkYAAAAA"
+    },
+    {
+      "name": "Prairie",
+      "value": "ARwKWlrgAABSAJ1kAI5k",
+      "dp102": "ARgBIyPgAABLAF9LAAAAAFAAbkYAAAAARgA8SwAAAABQAUo3AAAAAEsAVUEAAAAA"
+    },
+    {
+      "name": "Fin d'automne",
+      "value": "AR4KUlLgAABkABlkACJeACxbABRkAAxk",
+      "dp102": "ARgBIyPgAABVABlQAAAAAFAAClAAAAAARgAjRgAAAABLAC1GAAAAAEYAD0EAAAAA"
+    },
+    {
+      "name": "Météore de rêve",
+      "value": "AUcFTU0AAABkAQNFAMFD",
+      "dp102": "ARgBQUHgAABaANwZAAAAAFUBGEEAAAAAUAFKSwAAAABaAMgoAAAAAEsBLFAAAAAA"
+    },
+    {
+      "name": "Début du printemps",
+      "value": "AUgGMjIAAABkAU5BAB9J",
+      "dp102": "ARgBIyPgAABLAHhBAAAAAFAAbjcAAAAARgFUNwAAAABOADxBAAAAAEsAljcAAAAA"
+    },
+    {
+      "name": "Sortie printanière",
+      "value": "AUkHDg4AAABkANo3AVJBAFw3",
+      "dp102": "ARgBKCjgAABQAHhBAAAAAFUAPEYAAAAASwCWPAAAAABGAMg3AAAAAFAAWjwAAAAA"
+    },
+    {
+      "name": "Service de nuit",
+      "value": "AUoIMjIAAABkAPdQAClPAQ04AKMn",
+      "dp102": "ARgBMjLgAABGANxVAAAAAFUAAFUAAAAAQQDmSwAAAABQAApQAAAAADcA0loAAAAA"
+    },
+    {
+      "name": "Carillon éolien",
+      "value": "AUsJMjIAAABkAQNFAEE6ACVLAF5C",
+      "dp102": "ARgBLS3gAABQAL5GAAAAAEsBDkEAAAAAUAFKRgAAAABVADJGAAAAAEYAoDcAAAAA"
+    },
+    {
+      "name": "Lumières de la ville",
+      "value": "AUwMMjIAAABkANhNAMFDAQNFAFw3",
+      "dp102": "ARgBMjLgAABVARhQAAAAAFAA3FAAAAAAVQAeUAAAAABaADJVAAAAAEsBSksAAAAA"
+    },
+    {
+      "name": "Billes colorées",
+      "value": "AU0NMjIAAABkAChkAF5CAMFkAP9Q",
+      "dp102": "ARgBNzfgAABaAABQAAAAAFgAPFAAAAAAVgB4UAAAAABYALRQAAAAAFoA8FAAAAAAVQEsUAAAAAA="
+    },
+    {
+      "name": "Train d'été",
+      "value": "AU4OMjIAAABkAD5fAL5c",
+      "dp102": "ARgBMjLgAABVABlLAAAAAFgALUEAAAAAUAFKNwAAAABOANJBAAAAAEsBGDcAAAAA"
+    },
+    {
+      "name": "Veille de Noël",
+      "value": "AU8PGRkAAABkALxkAC1OAABkAGQ8",
+      "dp102": "ARgBIyPgAABVAABVAAAAAFIAglAAAAAAWAAtSwAAAABQAG5GAAAAAFUBXlAAAAAA"
+    },
+    {
+      "name": "Mer de rêve",
+      "value": "AVAQMjIAAABkAOZHAGQ8ARlNALg5",
+      "dp102": "ARgBIyPgAABLAMhQAAAAAFAA3EsAAAAASAD6RgAAAABLASxBAAAAAFABSjcAAAAA"
+    },
+    {
+      "name": "Jeu",
+      "value": "AR8CX19gAABkARBkANJkAK1kAItk",
+      "dp102": "ARgBPDzgAABaAABVAAAAAFgAN1UAAAAAVgB9VQAAAABYALRVAAAAAFgA61UAAAAAVgEdVQAAAAA="
+    },
+    {
+      "name": "Vacances",
+      "value": "ASAKVVVgAABkAMJYAT4zAP9GAR1k",
+      "dp102": "ARgBLS3gAABYAC1GAAAAAFUAGUsAAAAAUAFPQQAAAABOALlBAAAAAFAAoDwAAAAA"
+    },
+    {
+      "name": "Travail",
+      "value": "ASEDPDxgAABkAL8YAQQX",
+      "dp102": "ARgBHh7gAABQAMgjAAAAAE4AtCgAAAAASwCWLQAAAABIANwtAAAAAEYAeDIAAAAA"
+    },
+    {
+      "name": "Fête",
+      "value": "ASIEZGRgAABkANdcALxTADceACw/AWE/",
+      "dp102": "ARgBQUHgAABaAUBVAAAAAFoAN1UAAAAAWAC5VQAAAABWAIdVAAAAAFgAAFAAAAAAVgETUAAAAAA="
+    },
+    {
+      "name": "Tendance",
+      "value": "ASMCZGRgAABkAQhLALEvAM1X",
+      "dp102": "ARgBMjLgAABVAUpLAAAAAFABHVAAAAAAUADIQQAAAABSAL4jAAAAAE4BLEYAAAAA"
+    },
+    {
+      "name": "Sport",
+      "value": "ASQKS0tgAABkALwmANZVARhkAPlN",
+      "dp102": "ARgBPDzgAABYABRVAAAAAFYAAFUAAAAAVADcUAAAAABSANIZAAAAAFUAMlAAAAAA"
+    },
+    {
+      "name": "Méditation",
+      "value": "ASUDQ0NgAABkALc1AJtUAM1h",
+      "dp102": "ARgBFBTgAABBANwyAAAAAEQBGC0AAAAASAAtKAAAAABBAL4jAAAAAEYBLC0AAAAA"
+    },
+    {
+      "name": "Rendez-vous",
+      "value": "ASYBWVngAABkARlHAUk9AM1hACZk",
+      "dp102": "ARgBIyPgAABQAABQAAAAAFIBT0sAAAAATgEsQQAAAABQAVQ3AAAAAEsAFEEAAAAA"
+    },
+    {
+      "name": "Noël",
+      "value": "ASkCYWHgAABkAAtkANlkACtkAJFkALlk",
+      "dp102": "ARgBIyPgAABYAABVAAAAAFUAglAAAAAAWAAtSwAAAABQAABQAAAAAFIAeEsAAAAA"
+    },
+    {
+      "name": "Saint-Valentin",
+      "value": "ASoBZGRgAABkARVkAQVkAUVkAS9k",
+      "dp102": "ARgBIyPgAABVAABQAAAAAFUBVEYAAAAAUgFFQQAAAABQAWNBAAAAAE4BNjwAAAAA"
+    },
+    {
+      "name": "Halloween",
+      "value": "ASsDWlrgAABkAABXARZkANpkALNkAJVk",
+      "dp102": "ARgBMjLgAABYABlaAAAAAFIBHVUAAAAATgEJUAAAAABVAB5QAAAAAEoBMUYAAAAA"
+    },
+    {
+      "name": "Thanksgiving",
+      "value": "ASwKSEhgAABkAD1kAQxbALpJABdh",
+      "dp102": "ARgBIyPgAABVAB5QAAAAAFUALUsAAAAAUAAPUAAAAABOACNGAAAAAFAAN0EAAAAA"
+    },
+    {
+      "name": "Journée de la forêt",
+      "value": "AS0CWVlgAABkAJxjALxiAHtg",
+      "dp102": "ARgBHh7gAABOAIJQAAAAAFAAkUsAAAAAUgBuSwAAAABMAKBGAAAAAFAAX0EAAAAA"
+    },
+    {
+      "name": "Fête des mères",
+      "value": "AS4DWlpgAABkAT42AQxWAR8j",
+      "dp102": "ARgBHh7gAABOAVQ3AAAAAFABXjIAAAAATgFFMgAAAABOADItAAAAAFAAFCMAAAAA"
+    },
+    {
+      "name": "Fête des pères",
+      "value": "AS8CZGTgAABkANxCALZKAOFN",
+      "dp102": "ARgBHh7gAABOANJGAAAAAFAAwzwAAAAATADmRgAAAABLAMgeAAAAAE4AtDIAAAAA"
+    },
+    {
+      "name": "Jour de football",
+      "value": "ATACXl5gAABkAABkAHhkALtk",
+      "dp102": "ARgBNzfgAABSAHhQAAAAAFAAbhkAAAAAUgDSQQAAAABQAMgjAAAAAFIAAEYAAAAA"
+    },
+    {
+      "name": "Idylle d'été",
+      "value": "ATMDUlJgAABkAIhQANI5APsn",
+      "dp102": "ARgBLS3gAABYADdLAAAAAFgAHksAAAAAUgFKNwAAAABSAMg3AAAAAFUAoDcAAAAA"
+    },
+    {
+      "name": "Rêve de mer",
+      "value": "ATQDXV1gAABkAPc2ATUrAMY0AJEp",
+      "dp102": "ARgBIyPgAABQANxQAAAAAFIAw0YAAAAATgCvQQAAAABLAQRGAAAAAEsBLDcAAAAA"
+    },
+    {
+      "name": "Amour et rêve",
+      "value": "ATUDUlJgAABNARJiATBd",
+      "dp102": "ARgBKCjgAABSAUpGAAAAAFABIkYAAAAAUAAASwAAAABQAVkyAAAAAE4AFC0AAAAA"
+    },
+    {
+      "name": "Pêche au printemps",
+      "value": "ATYCSUlgAABkAGY8ADxJAB5k",
+      "dp102": "ARgBHh7gAABOAMg3AAAAAFAAjEEAAAAATgC5PAAAAABSADJBAAAAAEwAeDcAAAAA"
+    },
+    {
+      "name": "Monde néon",
+      "value": "ATcKWlpgAABkADNYABhkAQBFAONeAKww",
+      "dp102": "ARgBPDzgAABcAUVaAAAAAFoAuVoAAAAAWAEYVQAAAABYAHhVAAAAAFoA3FUAAAAA"
+    },
+    {
+      "name": "Pays des rêves",
+      "value": "ATgCV1fgAABkAQxkARpBAUdZABVkADw4",
+      "dp102": "ARgBIyPgAABOAR08AAAAAFABSkEAAAAATgC+NwAAAABOADI3AAAAAEsBBDwAAAAA"
+    },
+    {
+      "name": "Vent d'été",
+      "value": "ATkDSEjgAABkAFlkALNH",
+      "dp102": "ARgBIyPgAABIAJYyAAAAAEsAyC0AAAAATgC0HgAAAABMADwtAAAAAEgAeDIAAAAA"
+    },
+    {
+      "name": "Voyage planétaire",
+      "value": "AToCXV3gAABNALReARxkAOhJAMZf",
+      "dp102": "ARgBLS3gAABSAOZQAAAAAFABGEsAAAAAUAC+RgAAAABQABlLAAAAAE4BQEEAAAAA"
+    }
+  ]
+}

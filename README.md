@@ -115,6 +115,25 @@ pour les effets (discothèque, police, arc-en-ciel). Pour une ambiance qui doit 
 
 Les scénarios créés dans l'interface sont écrits dans `scenarios.json`.
 
+## Bandes RGBIC : longueur et modes
+
+- **Longueur active** (DP 53) : curseur de 1 à 25 segments sur `lit papa`. La bande est
+  rallumée doucement si elle était éteinte pour montrer la partie active.
+- **Modes natifs** (un choix unique dans l'interface, joué sur toutes les bandes compatibles) :
+  - `lit papa` : presets dreamlight sur DP 51 (`value` dans `modes.json`) ;
+  - `bande led bureau` : scène animée DP 102 en fondu (`dp102` dans `modes.json`) ;
+  - réglage par appareil dans `devices.json` : `"scene_dp": 51` ou `102`.
+- **Règle des signaux** : seuls les appareils marqués `"signals": true` réagissent aux
+  effets OpenCode / Muse / WhatsApp (ici `bande led bureau`). Les scénarios, les modes et
+  le réglage manuel s'adressent à tous les appareils de la pièce.
+- **Ajouter un appareil** : clé + IP dans `devices.json` ; il entre automatiquement dans
+  les scénarios et le réglage direct. Ajouter `"scene_dp"` s'il gère les modes, et
+  `"signals": true` seulement s'il doit signaler les prompts.
+
+Les transitions de couleur ne mélangent jamais les teintes : la luminosité descend,
+la nouvelle couleur est posée pendant que la bande est presque éteinte, puis la
+luminosité remonte (pas de rose entre le rouge et le bleu).
+
 ## API
 
 | Route | Corps | Effet |
@@ -146,6 +165,60 @@ Il écoute `session.execution.succeeded` / `failed`, `permission.asked` et `form
 `http://127.0.0.1:8799/event`. Un scénario en cours a la priorité : les événements sont ignorés
 jusqu'à sa fin.
 
+## Pont Muse (Supabase)
+
+Muse n'est pas sur le réseau local : il dépose ses signaux dans le projet Supabase
+`lumen` (`https://enoijmaglzqouvebunpv.supabase.co`). Le serveur interroge en sortie
+HTTPS la fonction RPC `muse_light_pull` toutes les 3 secondes, en arrière-plan, avec :
+
+- `apikey` et `Authorization: Bearer` = **clé anon publique** (jamais de clé `service_role`) ;
+- `x-muse-light-token` = jeton local long et aléatoire ;
+- corps `{"p_since_id": <dernier id vu>}`.
+
+Tout vit dans `muse_bridge.local.json` (non versionné, ignoré par git) : URL Supabase,
+clé anon, jeton et dernier id vu. Au premier démarrage, le plus grand id existant est
+mémorisé sans déclencher les anciens signaux. Ensuite :
+
+- `done` → effet `success` (vert), `need` → `attention` (orange), `error` → `failed` (rouge)
+- un seul déclenchement toutes les 10 s, signaux de plus de 2 min ignorés
+- si Supabase est injoignable ou refuse le jeton : nouvel essai discret sans bloquer le serveur
+- rien n'est exposé sur Internet : le serveur ne fait qu'une connexion sortante vers Supabase
+
+Diagnostic : `python muse_test.py` (état + empreinte SHA-256 du jeton, jamais le jeton),
+`python muse_test.py probe` (un appel RPC sans déclencher), ou `python muse_test.py done|need|error`
+(test local des effets via `/event`). Le service démarre le pont automatiquement.
+
+## Arrêt du PC et contrôle Alexa
+
+À l'extinction ou à la fermeture de session Windows, le service remet toutes les lampes
+dans un état neutre : **blanc, éteint, sans couleur mémorisée** (`21: white`, `22: 1000`,
+`23: 500`, `24: 0000000003e8`). Alexa ne rallume donc plus les ampoules dans la dernière
+couleur d'un scénario ou d'un effet. La remise à blanc se fait en parallèle avec un délai
+court, sans bloquer l'arrêt du PC ; `python service.py --reset-white` permet de la lancer
+manuellement.
+
+## Accès distant (GitHub Pages + tunnel sortant)
+
+Le site public est déployé par GitHub Actions sur **https://louskyfly.github.io/room-lights/**
+(source `web/`, workflow `.github/workflows/pages.yml`). Il ne contient aucun secret.
+
+Pour l'utiliser hors de chez soi :
+
+- le service local expose une petite API séparée sur `127.0.0.1:8800` (le port LAN `8799`
+  reste inchangé, sans authentification, pour le panneau local et le plugin OpenCode) ;
+- toutes les routes de cette API exigent `Authorization: Bearer <jeton>` et n'acceptent que
+  l'origine `https://louskyfly.github.io` (CORS) ;
+- le jeton, le port et l'origine vivent dans `remote.local.json` (non versionné) ;
+- `remote/start-remote.ps1`, lancé sans fenêtre au démarrage par `room-lights-remote.vbs`,
+  ouvre un tunnel Cloudflare **sortant** vers `127.0.0.1:8800` (aucun port ouvert sur la box)
+  et publie l'URL courante du tunnel dans un gist public qui ne sert que de pointeur ;
+- la page GitHub Pages récupère cette URL, et le jeton est saisi une seule fois puis
+  conservé dans le `localStorage` de l'appareil. Actions optimistes + rafraîchissement
+  rapide (750 ms) pour un retour quasi immédiat.
+
+L'URL `trycloudflare.com` change quand le tunnel redémarre (au reboot du PC) ; le gist est
+mis à jour automatiquement. Si le PC est éteint, l'accès distant ne répond pas, comme attendu.
+
 ## Notifications Windows
 
 `watch-notifications.ps1` lit les notifications du système (API `UserNotificationListener`) et
@@ -155,7 +228,7 @@ avec `wscript.exe` pour rester sans fenêtre.
 ## Limites
 
 - Windows uniquement pour les scripts fournis (démarrage, notifications). Le service et l'interface sont multiplateformes.
-- Pas d'authentification sur l'interface : la garder sur le réseau local.
+- Pas d'authentification sur l'interface locale (port 8799) : la garder sur le réseau local. L'accès distant passe par l'API séparée protégée par jeton et le tunnel sortant.
 - Les clés locales changent si un appareil est ré-appairé : relancer `pair.py`.
 - Les appareils LSC Smart Connect doivent être dans Smart Life pour l'appairage QR.
 - Le rythme atteignable dépend du Wi-Fi : environ 5 à 10 écritures par seconde et par lampe.

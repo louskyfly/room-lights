@@ -81,13 +81,34 @@ def cmd_start() -> int:
     return 0
 
 
+def _local_ipv4(value) -> str:
+    ip = (value or "").strip()
+    parts = ip.split(".")
+    if len(parts) != 4 or ":" in ip:
+        return ""
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return ""
+    if not all(0 <= n <= 255 for n in nums):
+        return ""
+    if ip.startswith(("192.168.", "10.", "172.16.", "172.17.", "172.18.", "172.19.",
+                      "172.2", "172.30.", "172.31.")):
+        return ip
+    return ""
+
+
 def fetch_devices(token_info: dict, user_code: str) -> list[dict]:
-    from tuya_sharing import Manager
+    from tuya_sharing import Manager, SharingTokenListener
+
+    class SaveToken(SharingTokenListener):
+        def update_token(self, new_token: dict):
+            TOKEN_FILE.write_text(json.dumps(new_token, indent=2), encoding="utf-8")
 
     last_error = None
     for region, endpoint in ENDPOINTS:
         try:
-            manager = Manager(CLIENT_ID, user_code, "room-lights", endpoint, token_info)
+            manager = Manager(CLIENT_ID, user_code, "room-lights", endpoint, token_info, SaveToken())
             manager.update_device_cache()
             devices = list(manager.device_map.values())
             if not devices:
@@ -100,15 +121,15 @@ def fetch_devices(token_info: dict, user_code: str) -> list[dict]:
                 except (TypeError, ValueError):
                     version = 3.3
                 out.append({
-                    "name": getattr(d, "name", "") or "",
+                    "name": (getattr(d, "name", "") or "").strip(),
                     "id": d.id,
-                    "ip": getattr(d, "ip", "") or "",
+                    "ip": _local_ipv4(getattr(d, "ip", "")),
                     "key": getattr(d, "local_key", "") or "",
                     "version": version,
                 })
             return out
         except Exception as exc:
-            last_error = f"{region}: {exc}"
+            last_error = f"{region}: {type(exc).__name__}"
     if last_error:
         print("dernier essai :", last_error)
     return []

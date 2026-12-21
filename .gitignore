@@ -4,9 +4,11 @@ __pycache__/
 # donnees locales : jamais dans le depot
 devices.json
 pair-state.json
-pair-token.json
+pair-token*.json
 pair-qr.png
 snapshot.json
+muse_bridge.local.json
+remote.local.json
 *.log
 
 # outils
